@@ -70,8 +70,8 @@ export async function POST(req: NextRequest) {
 
     const { name, email, subject, message } = validatedData;
 
-    // Dynamic import to avoid build-time static analysis of @react-email/components
-    // Next.js incorrectly detects Html from @react-email as next/document Html
+    // Dynamic import to avoid build-time static analysis of react-email
+    // Next.js incorrectly detects Html from react-email as next/document Html
     const { ContactEmail } = await import(
       "@/lib/email/contact-email-template"
     );

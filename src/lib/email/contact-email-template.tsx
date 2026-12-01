@@ -7,7 +7,7 @@ import {
   Link,
   Section,
   Text,
-} from "@react-email/components";
+} from "react-email";
 
 interface ContactEmailProps {
   name: string;
@@ -86,7 +86,7 @@ const heading = {
 };
 
 const hr = {
-  borderColor: "#e6ebf1",
+  borderTop: "1px solid #e6ebf1",
   margin: "20px 0",
 };
 
