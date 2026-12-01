@@ -73,8 +73,11 @@ export default function RecruiterPage() {
                   />
                 </div>
                 {/* Status Badge */}
-                <div className="absolute top-0 -right-4 md:-right-6 flex items-center gap-1.5 px-3 py-1.5 bg-green-500 text-white text-xs font-semibold rounded-none shadow-lg">
-                  <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+                <div className="absolute top-0 -right-4 md:-right-6 flex items-center gap-1.5 px-3 py-1.5 bg-badge-emerald text-white text-xs font-semibold rounded-none shadow-lg">
+                  <div
+                    aria-hidden="true"
+                    className="w-2 h-2 bg-white rounded-full motion-safe:animate-pulse"
+                  />
                   Open to Work
                 </div>
               </div>

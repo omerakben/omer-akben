@@ -95,3 +95,17 @@ Guide retrieved: form-factor-adaptation (skill 2026_11_09-5bcc021b). Measured in
 | Lint / TypeScript / unit / Playwright | pass | pass (829 unit, 115 E2E, 12 skipped) | local runs |
 
 Not verified: real iOS/Android devices, Safari, tablet widths, 320px width, safe-area insets (viewport meta has no viewport-fit=cover, so none are needed yet), LCP/CLS/interaction latency. Card title links and Playwright's desktop project are unaffected by the coarse-pointer rule.
+
+## 2026-12-01 — accessibility fixes surfaced by axe 4.14.1
+
+Guides retrieved: color, accessibility (4.5:1 text contrast; a control's visible text belongs in its accessible name, WCAG 2.5.3). `@axe-core/playwright` 4.11.2 → 4.14.1 turned on stricter rules that failed four pages.
+
+| Check | Before | After | Evidence |
+|---|---|---|---|
+| "Open to Work" badge contrast on /recruiter | 2.21:1 (white on `bg-green-500`, as reported by axe) | 5.48:1 (white on `bg-badge-emerald`) in modes -3 to +3, auto with dark OS and auto with light OS | computed colors read in Chromium by a Playwright script; the token is defined once on `:root`, so the value does not vary by mode |
+| `label-content-name-mismatch`: resume link (hero) and resume button | fails | passes; names are "Resume.PDF (download)" and "Download Resume (PDF)" | axe in `e2e/a11y.spec.ts`, Testing Library name queries |
+| `label-content-name-mismatch`: LinkedIn and GitHub cards on /contact | fails | passes; name comes from the visible label, value and subtitle plus screen-reader-only "(opens in new tab)" | axe in `e2e/a11y.spec.ts` |
+| a11y spec with axe 4.14.1 | 4 failed | 0 failed | Playwright, 115 passed, 12 skipped |
+| Lint / TypeScript / unit / build / size | pass | pass (829 unit; Home 24.63/40 kB) | local runs, placeholder env |
+
+Not verified: announcements in a real screen reader (VoiceOver, NVDA), Safari/Firefox, forced-colors mode, the badge on a real phone. Contrast was measured in Chromium only. The pulse dot now animates only under `motion-safe`; reduced-motion behaviour was not observed directly.

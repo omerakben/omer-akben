@@ -8,19 +8,19 @@
 
 ```bash
 # 1. Development server with hot reload
-npm run dev
+pnpm run dev
 
 # 2. Run all 6 quality gates (BEFORE committing)
-npm run lint && npx tsc --noEmit && npm test && npm run build && npm run size && npm run test:e2e
+pnpm run lint && pnpm exec tsc --noEmit && pnpm test && pnpm run build && pnpm run size && pnpm run test:e2e
 
 # 3. Test-driven development mode
-npm test -- --watch
+pnpm test --watch
 
 # 4. E2E tests with visible browser
-npm run test:e2e -- --headed
+pnpm run test:e2e -- --headed
 
 # 5. Bundle size analysis
-npm run analyze
+pnpm run analyze
 ```
 
 ---
@@ -188,7 +188,7 @@ Branch strategy, CI/CD, quality gates, auto-merge
 Run all 6 quality gates before committing
 
 ```bash
-npm run lint && npx tsc --noEmit && npm test && npm run build && npm run size && npm run test:e2e
+pnpm run lint && pnpm exec tsc --noEmit && pnpm test && pnpm run build && pnpm run size && pnpm run test:e2e
 ```
 
 **create-ai-tool**
@@ -217,12 +217,12 @@ These rules apply to ALL work, regardless of agent or skill:
 ### 2. Quality Gates (ALL Must Pass)
 
 ```bash
-✅ ESLint:     npm run lint           # 0 errors required
-✅ TypeScript: npx tsc --noEmit      # 0 errors required
-✅ Unit Tests: npm test              # 776/776 passing required
-✅ Build:      npm run build         # Success required
-✅ Bundle:     npm run size          # Within limits required
-✅ E2E Tests:  npm run test:e2e      # 66 passing required
+✅ ESLint:     pnpm run lint           # 0 errors required
+✅ TypeScript: pnpm exec tsc --noEmit      # 0 errors required
+✅ Unit Tests: pnpm test              # 776/776 passing required
+✅ Build:      pnpm run build         # Success required
+✅ Bundle:     pnpm run size          # Within limits required
+✅ E2E Tests:  pnpm run test:e2e      # 66 passing required
 ```
 
 ### 3. Zero Technical Debt Policy
@@ -383,32 +383,33 @@ Chat UI → AI SDK streaming → Tool call → Zod validation → Handler → JS
 
 ### Mastra Agent Streaming Configuration (CRITICAL ⚠️)
 
-**Issue Fixed:** 2025-11-18 - Chat responses rewriting mid-stream
+Mastra's `Agent.stream()` defaults to open-ended multi-step execution. Left alone, a
+step that already produced the answer can be followed by another step that rewrites
+it, and the user sees duplicated or rewritten text mid-stream.
 
-**Root Cause:**
-
-Mastra's `Agent.stream()` defaults to **multi-step execution**. After completing a step (e.g., tool call), it automatically starts a new step, causing duplicate responses.
-
-**Stream Pattern (Without Fix):**
-```
-finish-step → start-step → DUPLICATE CONTENT
-```
-
-**Solution (coordinator.ts:141):**
+**Current setup (`src/lib/mastra/agents/coordinator.ts`):**
 ```typescript
-const stream = await route.agent.stream(context.history, {
+const stream = await route.agent.stream(toMastraMessages(context.history), {
   instructions,
-  memory: { thread: { id: context.threadId }, resource: "portfolio-chat" },
-  format: "aisdk" as const,
-  maxSteps: 1, // ✅ Prevents duplicate responses
+  maxSteps: CHAT_MAX_STEPS, // 2, from processors/ensure-final-response.ts
+  inputProcessors: [new EnsureFinalResponseProcessor(CHAT_MAX_STEPS)],
+  onIterationComplete: ({ text }) => ({
+    continue: shouldContinueAfterIteration(text),
+  }),
 });
 ```
 
+**Why two steps and not one:** step 0 may call tools. A second step runs only when
+step 0 produced no visible text, so a tool-only turn still ends in prose. A turn that
+already answered (for example a bio plus `provide_navigation_links`) stops after step 0.
+
 **Key Rules:**
-- ✅ **ALWAYS** set `maxSteps: 1` for single-response chat agents
-- ✅ Multi-step is for agentic loops (planning → execution → reflection)
-- ✅ Tool calls execute within a single step
-- ❌ **NEVER** rely on Mastra's default behavior
+- ✅ Keep `maxSteps` bounded by `CHAT_MAX_STEPS`; never rely on Mastra's default
+- ✅ Keep `EnsureFinalResponseProcessor` and `onIterationComplete` together with it
+- ✅ After any `@mastra/*` or `ai` update, check a real Ozzy reply for duplicated text:
+  the adapter output passes through an `unknown` cast, so type-checking cannot see a
+  stream-format change
+- ❌ **NEVER** raise the step limit to fix an empty reply without checking for rewrites
 
 **Detailed explanation:** See AGENTS.md § "Mastra Agent Streaming Configuration"
 
@@ -502,15 +503,15 @@ See: `.claude/skills/hydration-safety-skill/`
 
 - **Current:** 776 tests passing
 - **Coverage:** Components, API routes, integrations
-- **Run:** `npm test`
-- **Watch:** `npm test -- --watch`
+- **Run:** `pnpm test`
+- **Watch:** `pnpm test --watch`
 
 ### E2E Tests (Playwright)
 
 - **Current:** 66 passing, 14 skipped
 - **Coverage:** User journeys, accessibility (WCAG 2A)
-- **Run:** `npm run test:e2e`
-- **Debug:** `npm run test:e2e -- --headed`
+- **Run:** `pnpm run test:e2e`
+- **Debug:** `pnpm run test:e2e -- --headed`
 
 ### Hydration Testing Pattern
 
@@ -533,7 +534,7 @@ await page.waitForTimeout(500); // Stabilization
 6. **Client API calls** - All server-side
 7. **Quality gates** - Never skip to make builds pass
 8. **TypeScript `any`** - Use proper types
-9. **Mastra `maxSteps`** - ALWAYS set `maxSteps: 1` for chat agents (see below)
+9. **Mastra `maxSteps`** - keep it bounded by `CHAT_MAX_STEPS` with the final-response processor (see above)
 
 ---
 
@@ -553,7 +554,7 @@ git pull origin pre-deployment
 git checkout -b feature/new-feature
 
 # Make changes, test locally
-npm run lint && npx tsc --noEmit && npm test && npm run build && npm run size && npm run test:e2e
+pnpm run lint && pnpm exec tsc --noEmit && pnpm test && pnpm run build && pnpm run size && pnpm run test:e2e
 
 git commit -m "feat: description"
 git push origin feature/new-feature

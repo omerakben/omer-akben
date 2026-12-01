@@ -14,13 +14,13 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
@@ -28,47 +28,32 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Dependabot and fork PRs get no repository secrets. For those PRs only, every
+      # gate uses a complete set of non-secret placeholders, so they are still linted,
+      # typed, tested, built and run through E2E; live-service behaviour is untested.
+      # Trusted runs must have the real secrets and fail here if one is missing.
       - name: Verify environment variables
         run: |
-          echo "Checking environment variables..."
-          if [ -z "$UPSTASH_REDIS_REST_URL" ]; then
-            echo "❌ UPSTASH_REDIS_REST_URL is not set"
-            exit 1
-          else
-            echo "UPSTASH_REDIS_REST_URL is set"
-            # Check if it starts with https://
-            if [[ "$UPSTASH_REDIS_REST_URL" == https://* ]]; then
-              echo "UPSTASH_REDIS_REST_URL starts with https://"
-            else
-              echo "❌ UPSTASH_REDIS_REST_URL does not start with https://"
-              echo "First 10 chars: ${UPSTASH_REDIS_REST_URL:0:10}"
-              exit 1
-            fi
+          if [ "$SECRETLESS" = "true" ]; then
+            echo "::notice::Dependabot or fork PR: gates run with placeholder values."
+            exit 0
           fi
+          missing=0
+          for name in XAI_API_KEY OPENAI_API_KEY UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN UPSTASH_VECTOR_REST_URL UPSTASH_VECTOR_REST_TOKEN RESEND_API_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set"
+              missing=1
+            fi
+          done
+          for name in UPSTASH_REDIS_REST_URL UPSTASH_VECTOR_REST_URL; do
+            if [ -n "${!name}" ] && [[ "${!name}" != https://* ]]; then
+              echo "::error::$name does not start with https://"
+              missing=1
+            fi
+          done
+          exit $missing
         env:
-          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-
-      - name: Run ESLint
-        run: pnpm run lint
-
-      - name: Run TypeScript type check
-        run: pnpm exec tsc --noEmit
-
-      - name: Run unit tests
-        run: pnpm test -- --run
-        env:
-          # Required for tests that use caching and memory
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
-          UPSTASH_VECTOR_REST_URL: ${{ secrets.UPSTASH_VECTOR_REST_URL }}
-          UPSTASH_VECTOR_REST_TOKEN: ${{ secrets.UPSTASH_VECTOR_REST_TOKEN }}
-
-      - name: Build production
-        run: pnpm run build
-        env:
-          # Required for build (page data collection initializes Redis client and Resend email client)
+          SECRETLESS: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) }}
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
@@ -77,13 +62,42 @@ jobs:
           UPSTASH_VECTOR_REST_TOKEN: ${{ secrets.UPSTASH_VECTOR_REST_TOKEN }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
 
+      - name: Run ESLint
+        run: pnpm run lint
+
+      - name: Run TypeScript type check
+        run: pnpm exec tsc --noEmit
+
+      - name: Run unit tests
+        run: pnpm exec vitest run
+        env:
+          # Required for tests that use caching and memory
+          XAI_API_KEY: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.XAI_API_KEY }}
+          OPENAI_API_KEY: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.OPENAI_API_KEY }}
+          UPSTASH_REDIS_REST_URL: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'https://placeholder.upstash.io' || secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.UPSTASH_REDIS_REST_TOKEN }}
+          UPSTASH_VECTOR_REST_URL: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'https://placeholder-vector.upstash.io' || secrets.UPSTASH_VECTOR_REST_URL }}
+          UPSTASH_VECTOR_REST_TOKEN: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.UPSTASH_VECTOR_REST_TOKEN }}
+
+      - name: Build production
+        run: pnpm run build
+        env:
+          # Required for build (page data collection initializes Redis client and Resend email client)
+          XAI_API_KEY: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.XAI_API_KEY }}
+          OPENAI_API_KEY: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.OPENAI_API_KEY }}
+          UPSTASH_REDIS_REST_URL: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'https://placeholder.upstash.io' || secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.UPSTASH_REDIS_REST_TOKEN }}
+          UPSTASH_VECTOR_REST_URL: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'https://placeholder-vector.upstash.io' || secrets.UPSTASH_VECTOR_REST_URL }}
+          UPSTASH_VECTOR_REST_TOKEN: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.UPSTASH_VECTOR_REST_TOKEN }}
+          RESEND_API_KEY: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 're_placeholder' || secrets.RESEND_API_KEY }}
+
       - name: Check bundle size
         run: pnpm run size
         continue-on-error: false # Fail CI if bundle size exceeds limits
 
       - name: Upload build artifacts (on failure)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-artifacts
           path: |
@@ -99,13 +113,13 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
@@ -119,29 +133,29 @@ jobs:
       - name: Build application
         run: pnpm run build
         env:
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
-          UPSTASH_VECTOR_REST_URL: ${{ secrets.UPSTASH_VECTOR_REST_URL }}
-          UPSTASH_VECTOR_REST_TOKEN: ${{ secrets.UPSTASH_VECTOR_REST_TOKEN }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          XAI_API_KEY: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.XAI_API_KEY }}
+          OPENAI_API_KEY: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.OPENAI_API_KEY }}
+          UPSTASH_REDIS_REST_URL: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'https://placeholder.upstash.io' || secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.UPSTASH_REDIS_REST_TOKEN }}
+          UPSTASH_VECTOR_REST_URL: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'https://placeholder-vector.upstash.io' || secrets.UPSTASH_VECTOR_REST_URL }}
+          UPSTASH_VECTOR_REST_TOKEN: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.UPSTASH_VECTOR_REST_TOKEN }}
+          RESEND_API_KEY: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 're_placeholder' || secrets.RESEND_API_KEY }}
 
       - name: Run E2E tests
         run: pnpm run test:e2e
         env:
           # E2E tests may need API access
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
-          UPSTASH_VECTOR_REST_URL: ${{ secrets.UPSTASH_VECTOR_REST_URL }}
-          UPSTASH_VECTOR_REST_TOKEN: ${{ secrets.UPSTASH_VECTOR_REST_TOKEN }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          XAI_API_KEY: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.XAI_API_KEY }}
+          OPENAI_API_KEY: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.OPENAI_API_KEY }}
+          UPSTASH_REDIS_REST_URL: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'https://placeholder.upstash.io' || secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.UPSTASH_REDIS_REST_TOKEN }}
+          UPSTASH_VECTOR_REST_URL: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'https://placeholder-vector.upstash.io' || secrets.UPSTASH_VECTOR_REST_URL }}
+          UPSTASH_VECTOR_REST_TOKEN: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 'placeholder' || secrets.UPSTASH_VECTOR_REST_TOKEN }}
+          RESEND_API_KEY: ${{ (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) && 're_placeholder' || secrets.RESEND_API_KEY }}
 
       - name: Upload Playwright report (on failure)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/
