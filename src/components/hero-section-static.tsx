@@ -137,15 +137,14 @@ export function HeroSectionStatic() {
                   asChild
                   size="lg"
                   variant="ghost"
-                  aria-label="Download professional resume"
                   className="rounded-none border-2 border-transparent bg-transparent px-3 font-mono text-xs font-bold uppercase text-text-2 underline-offset-4 hover:bg-transparent hover:text-text-1 hover:underline"
                 >
                   <a
                     href="/assets/Omer_Akben_Resume.pdf"
                     download="Omer_Akben_Resume.pdf"
                   >
-                    <Download className="mr-2 h-4 w-4" />
-                    Resume.PDF
+                    <Download aria-hidden="true" className="mr-2 h-4 w-4" />
+                    Resume.PDF <span className="sr-only">(download)</span>
                   </a>
                 </Button>
 

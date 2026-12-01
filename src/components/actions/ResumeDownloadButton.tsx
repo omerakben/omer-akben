@@ -28,7 +28,7 @@ interface ResumeDownloadButtonProps {
  * Features:
  * - Single unified professional resume (PDF, 2 pages, 126KB)
  * - Loading states during download
- * - Accessible with ARIA labels
+ * - Accessible name starts with the visible label (WCAG 2.5.3 Label in Name)
  * - Error handling with user feedback
  */
 export function ResumeDownloadButton({
@@ -83,10 +83,16 @@ export function ResumeDownloadButton({
       onClick={() => handleDownload()}
       disabled={isLoading}
       className={`gap-2 ${className}`}
-      aria-label="Download professional resume"
+      aria-busy={isLoading}
     >
-      <Download className="w-4 h-4" />
-      <span>{isLoading ? "Downloading..." : "Download Resume"}</span>
+      <Download aria-hidden="true" className="w-4 h-4" />
+      {isLoading ? (
+        <span>Downloading...</span>
+      ) : (
+        <span>
+          Download Resume <span className="sr-only">(PDF)</span>
+        </span>
+      )}
     </Button>
   );
 }
