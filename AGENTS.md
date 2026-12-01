@@ -23,7 +23,7 @@ This document provides mandatory guidelines for ALL AI coding agents (Claude Cod
 ```bash
 pnpm run dev                                      # Dev server (Turbopack)
 pnpm test                                         # Unit tests (776 tests)
-pnpm test -- --watch                              # TDD mode
+pnpm test --watch                              # TDD mode
 pnpm run test:e2e                                 # E2E tests (Playwright)
 pnpm run build                                    # Production build
 pnpm run lint                                     # ESLint check
@@ -606,9 +606,9 @@ As of 2025-11-05, the production deployment requires **0 ESLint warnings**. All 
 
 - Unit: Vitest + React Testing Library (`src/**/*.test.{ts,tsx}`)
 - E2E: Playwright (`e2e/*.spec.ts`) including WCAG 2A compliance
-- Watch mode: `pnpm test -- --watch`
-- Coverage: `pnpm test -- --coverage`
-- Single file: `pnpm test -- filename.test.tsx`
+- Watch mode: `pnpm test --watch`
+- Coverage: `pnpm test --coverage`
+- Single file: `pnpm test filename.test.tsx`
 
 **E2E Critical Pattern - Wait for Hydration:**
 
@@ -797,9 +797,9 @@ To add a new AI agent tool:
 
 ### Tests
 
-- Single test → `pnpm test -- filename.test.tsx`
+- Single test → `pnpm test filename.test.tsx`
 - E2E failures → `pnpm run test:e2e:headed` to see browser
-- Coverage → `pnpm test -- --coverage`
+- Coverage → `pnpm test --coverage`
 - E2E hydration issues → Add wait strategies (networkidle + stabilization)
 
 ---

@@ -39,7 +39,7 @@ jobs:
 
       # Gate 3: Unit Tests (814/814 passing)
       - name: 🔍 Gate 3/6 - Unit Tests (814/814 passing)
-        run: pnpm test -- --run
+        run: pnpm exec vitest run
         env:
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

@@ -14,7 +14,7 @@ pnpm run dev
 pnpm run lint && pnpm exec tsc --noEmit && pnpm test && pnpm run build && pnpm run size && pnpm run test:e2e
 
 # 3. Test-driven development mode
-pnpm test -- --watch
+pnpm test --watch
 
 # 4. E2E tests with visible browser
 pnpm run test:e2e -- --headed
@@ -504,7 +504,7 @@ See: `.claude/skills/hydration-safety-skill/`
 - **Current:** 776 tests passing
 - **Coverage:** Components, API routes, integrations
 - **Run:** `pnpm test`
-- **Watch:** `pnpm test -- --watch`
+- **Watch:** `pnpm test --watch`
 
 ### E2E Tests (Playwright)
 
