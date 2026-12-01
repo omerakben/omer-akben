@@ -731,7 +731,7 @@ ANALYZE=true  # Enable bundle analyzer
 - `src/lib/rate-limit.ts` - Redis rate limiting config
 - `src/middleware.ts` - Rate limiting and request processing
 - `next.config.ts` - Security headers, optimizations, Lucide tree-shaking
-- `vitest.config.ts` - Unit test config (excludes archive/)
+- `vitest.config.mts` - Unit test config (excludes archive/)
 - `playwright.config.ts` - E2E test config
 - `.gitignore` - Test artifacts excluded
 
