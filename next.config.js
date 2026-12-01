@@ -28,8 +28,7 @@ const nextConfig = {
   reactStrictMode: true,
   serverExternalPackages: [
     "@react-email/render",
-    "@react-email/components",
-    "@react-email/html",
+    "react-email",
     "resend",
   ],
   env: {

@@ -34,9 +34,9 @@ export async function sendZoomLinkEmail({
       };
     }
 
-    // Dynamic imports to avoid build-time static analysis of @react-email/components
-    // Next.js incorrectly detects Html from @react-email as next/document Html
-    const { render } = await import("@react-email/render");
+    // Dynamic imports to avoid build-time static analysis of react-email
+    // Next.js incorrectly detects Html from react-email as next/document Html
+    const { render } = await import("react-email");
     const { ZoomLinkEmail } = await import("./templates/ZoomLinkEmail");
 
     // Render email template
