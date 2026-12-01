@@ -21,15 +21,15 @@ This document provides mandatory guidelines for ALL AI coding agents (Claude Cod
 ### Essential Commands
 
 ```bash
-npm run dev                                      # Dev server (Turbopack)
-npm test                                         # Unit tests (776 tests)
-npm test -- --watch                              # TDD mode
-npm run test:e2e                                 # E2E tests (Playwright)
-npm run build                                    # Production build
-npm run lint                                     # ESLint check
-npx tsc --noEmit                                 # TypeScript check
-npm run size                                     # Bundle size check
-npm run analyze                                  # Bundle analysis
+pnpm run dev                                      # Dev server (Turbopack)
+pnpm test                                         # Unit tests (776 tests)
+pnpm test -- --watch                              # TDD mode
+pnpm run test:e2e                                 # E2E tests (Playwright)
+pnpm run build                                    # Production build
+pnpm run lint                                     # ESLint check
+pnpm exec tsc --noEmit                                 # TypeScript check
+pnpm run size                                     # Bundle size check
+pnpm run analyze                                  # Bundle analysis
 ```
 
 ### Tech Stack
@@ -58,12 +58,12 @@ These rules are **non-negotiable** and must be followed by all AI agents without
 
 ```bash
 # Run ALL 6 gates before committing - NO EXCEPTIONS
-npm run lint          # Must return: 0 errors
-npx tsc --noEmit      # Must return: 0 errors
-npm test              # Must return: 776/776 passing
-npm run build         # Must complete successfully
-npm run size          # Must not exceed limits
-npm run test:e2e      # Must pass all E2E tests
+pnpm run lint          # Must return: 0 errors
+pnpm exec tsc --noEmit      # Must return: 0 errors
+pnpm test              # Must return: 776/776 passing
+pnpm run build         # Must complete successfully
+pnpm run size          # Must not exceed limits
+pnpm run test:e2e      # Must pass all E2E tests
 ```
 
 **Consequence**: Code that fails ANY quality gate MUST NOT be committed.
@@ -134,7 +134,7 @@ git checkout pre-deployment
 git pull origin pre-deployment
 git checkout -b feature/new-tool
 # Make changes, test locally
-npm test && npm run lint && npx tsc --noEmit && npm run build && npm run size && npm run test:e2e
+pnpm test && pnpm run lint && pnpm exec tsc --noEmit && pnpm run build && pnpm run size && pnpm run test:e2e
 git commit -m "feat(tools): add new AI agent tool"
 git push origin feature/new-tool
 # Create PR to pre-deployment, wait for CI/CD
@@ -310,30 +310,38 @@ data: {"type":"start-step"}      ← Step 2 starts IMMEDIATELY
 data: {"type":"text-delta","delta":"I'm a full-stack AI engineer..."}  ← DUPLICATE
 ```
 
-**Solution (coordinator.ts:141):**
+**Current setup (`src/lib/mastra/agents/coordinator.ts`):**
 
 ```typescript
-const stream = await route.agent.stream(context.history, {
+const stream = await route.agent.stream(toMastraMessages(context.history), {
   instructions,
-  memory: { thread: { id: context.threadId }, resource: "portfolio-chat" },
-  format: "aisdk" as const,
-  maxSteps: 1, // Prevent duplicate responses - agent should complete in single step
+  maxSteps: CHAT_MAX_STEPS, // 2, from processors/ensure-final-response.ts
+  inputProcessors: [new EnsureFinalResponseProcessor(CHAT_MAX_STEPS)],
+  onIterationComplete: ({ text }) => ({
+    continue: shouldContinueAfterIteration(text),
+  }),
 });
 ```
 
+The first fix (2025-11-18) was `maxSteps: 1`. That stopped the duplicate, but a turn
+whose only step was a tool call then ended with no prose. The limit is now 2, and the
+second step runs only when the first produced no visible text.
+
 **Key Learnings:**
 
-1. ✅ **ALWAYS set `maxSteps: 1`** for single-response chat agents
-2. ✅ Multi-step workflows are for agentic loops (planning → execution → reflection)
-3. ✅ Tool calls do NOT require multiple steps - they execute within a single step
-4. ❌ **NEVER rely on Mastra's default** - it enables multi-step continuation
-5. ✅ Stream pattern should be: `start-step` → content → tool calls → `finish` (NOT `finish-step`)
+1. ✅ Keep `maxSteps` bounded by `CHAT_MAX_STEPS`; never rely on Mastra's default
+2. ✅ Keep `EnsureFinalResponseProcessor` and `onIterationComplete` with it: together
+   they allow a prose step after a tool-only step and block a rewrite step
+3. ❌ Do not raise the step limit to fix an empty reply without checking for rewrites
+4. ✅ After any `@mastra/*` or `ai` update, check a real Ozzy reply for duplicated text.
+   The adapter output passes through an `unknown` cast, so type-checking cannot see a
+   stream-format change
 
 **Prevention:**
 
 - All agent streaming calls must include explicit `maxSteps` configuration
-- Review stream data for `finish-step` followed by `start-step` patterns
-- Test chat interactions with tool calls to verify single-step execution
+- Review stream data for `finish-step` followed by `start-step` with repeated text
+- Test chat interactions with tool calls (a tool-only turn and a text-plus-tool turn)
 
 ---
 
@@ -598,9 +606,9 @@ As of 2025-11-05, the production deployment requires **0 ESLint warnings**. All 
 
 - Unit: Vitest + React Testing Library (`src/**/*.test.{ts,tsx}`)
 - E2E: Playwright (`e2e/*.spec.ts`) including WCAG 2A compliance
-- Watch mode: `npm test -- --watch`
-- Coverage: `npm test -- --coverage`
-- Single file: `npm test -- filename.test.tsx`
+- Watch mode: `pnpm test -- --watch`
+- Coverage: `pnpm test -- --coverage`
+- Single file: `pnpm test -- filename.test.tsx`
 
 **E2E Critical Pattern - Wait for Hydration:**
 
@@ -771,14 +779,14 @@ To add a new AI agent tool:
 ### Build Errors
 
 - "Module not found" → Use `@/` imports, not relative or `/archive/`
-- TypeScript errors → Run `npx tsc --noEmit` to see all errors
-- ESLint errors → Run `npm run lint` (scripts/ excluded from linting)
+- TypeScript errors → Run `pnpm exec tsc --noEmit` to see all errors
+- ESLint errors → Run `pnpm run lint` (scripts/ excluded from linting)
 
 ### Development
 
 - Port occupied → `lsof -ti:3001 | xargs kill`
 - Brightness modes → Toggle `data-brightness` on `<html>` in DevTools
-- Bundle size → Run `npm run analyze` to see bundle composition
+- Bundle size → Run `pnpm run analyze` to see bundle composition
 
 ### AI Chat Debugging
 
@@ -789,9 +797,9 @@ To add a new AI agent tool:
 
 ### Tests
 
-- Single test → `npm test -- filename.test.tsx`
-- E2E failures → `npm run test:e2e:headed` to see browser
-- Coverage → `npm test -- --coverage`
+- Single test → `pnpm test -- filename.test.tsx`
+- E2E failures → `pnpm run test:e2e:headed` to see browser
+- Coverage → `pnpm test -- --coverage`
 - E2E hydration issues → Add wait strategies (networkidle + stabilization)
 
 ---
@@ -803,12 +811,12 @@ To add a new AI agent tool:
 ### Quality Gates Status
 
 ```bash
-✅ TypeScript:     0 errors (npx tsc --noEmit)
-✅ ESLint:         0 errors, 0 warnings (npm run lint)
-✅ Unit Tests:     531/531 passing (npm test)
-✅ Build:          Success (npm run build)
-✅ Bundle Size:    Within limits (npm run size)
-✅ E2E Tests:      8/8 passing WCAG 2A (npm run test:e2e)
+✅ TypeScript:     0 errors (pnpm exec tsc --noEmit)
+✅ ESLint:         0 errors, 0 warnings (pnpm run lint)
+✅ Unit Tests:     531/531 passing (pnpm test)
+✅ Build:          Success (pnpm run build)
+✅ Bundle Size:    Within limits (pnpm run size)
+✅ E2E Tests:      8/8 passing WCAG 2A (pnpm run test:e2e)
 ✅ CI/CD:          All gates green, env vars configured
 ```
 
