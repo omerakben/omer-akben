@@ -24,9 +24,9 @@
     "generate:favicons": "tsx scripts/generate-shader-favicons.ts"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^3.0.147",
-    "@ai-sdk/react": "^3.0.342",
-    "@ai-sdk/xai": "3.0.156",
+    "@ai-sdk/openai": "^4.0.129",
+    "@ai-sdk/react": "^4.0.195",
+    "@ai-sdk/xai": "5.0.57",
     "@mastra/ai-sdk": "1.12.1",
     "@mastra/core": "^1.86.0",
     "@mastra/memory": "^1.41.3",
@@ -45,7 +45,7 @@
     "@upstash/redis": "^1.41.1",
     "@upstash/vector": "^1.2.6",
     "@vercel/analytics": "^2.0.1",
-    "ai": "^6.0.339",
+    "ai": "^7.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dompurify": "^3.5.0",
