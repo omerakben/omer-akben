@@ -1,120 +1,108 @@
-import * as BrightnessContext from "@/lib/brightness-context";
+import { BrightnessControl } from "@/components/brightness-control";
+import { EclipseSlider } from "@/components/eclipse-slider";
+import { BrightnessProvider } from "@/lib/brightness-context";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BrightnessControl } from "./brightness-control";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-type BrightnessValue = "-3" | "-2" | "-1" | "0" | "+1" | "+2" | "+3" | "auto";
+const name = "Brightness control slider";
 
-const mockSetBrightness = vi.fn();
-const useBrightnessSpy = vi.spyOn(BrightnessContext, "useBrightness");
+function renderMenu() {
+  render(<BrightnessControl />, { wrapper: BrightnessProvider });
+  return screen.getByRole<HTMLInputElement>("slider", { name });
+}
 
-const renderWithBrightness = (brightness: BrightnessValue) => {
-  useBrightnessSpy.mockReturnValue({
-    brightness,
-    setBrightness: mockSetBrightness,
-  } as ReturnType<typeof BrightnessContext.useBrightness>);
-
-  return render(<BrightnessControl />);
-};
-
-describe("BrightnessControl", () => {
+describe("Brightness controls", () => {
   beforeEach(() => {
-    mockSetBrightness.mockClear();
-    useBrightnessSpy.mockReset();
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
   });
 
-  it("exposes slider semantics", () => {
-    renderWithBrightness("0");
-    const slider = screen.getByRole("slider");
-    expect(slider).toHaveAttribute("aria-valuemin", "-3");
-    expect(slider).toHaveAttribute("aria-valuemax", "3");
-    expect(slider).toHaveAttribute("aria-orientation", "horizontal");
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.removeItem("brightness-mode");
+    document.documentElement.removeAttribute("data-brightness");
   });
 
-  it("renders moon icon on the knob at minimum brightness", () => {
-    renderWithBrightness("-3");
-    expect(screen.getByTestId("brightness-knob-icon-moon")).toBeInTheDocument();
-    expect(screen.queryByTestId("brightness-knob-icon-sun")).toBeNull();
-    expect(
-      screen.getByTestId("brightness-track-icon-moon").className
-    ).toContain("opacity-0");
-  });
-
-  it("renders sun icon on the knob at maximum brightness", () => {
-    renderWithBrightness("+3");
-    expect(screen.getByTestId("brightness-knob-icon-sun")).toBeInTheDocument();
-    expect(screen.queryByTestId("brightness-knob-icon-moon")).toBeNull();
-    expect(screen.getByTestId("brightness-track-icon-sun").className).toContain(
-      "opacity-0"
+  it("labels the native range and explains its Auto shortcut", () => {
+    const slider = renderMenu();
+    expect(slider).toHaveAttribute("type", "range");
+    expect(slider).toHaveAttribute("min", "-3");
+    expect(slider).toHaveAttribute("max", "3");
+    expect(slider).toHaveAttribute("step", "1");
+    expect(slider).toHaveAttribute("aria-valuetext", "Brightness neutral");
+    expect(slider).toHaveAccessibleDescription(
+      /press A for automatic brightness/i
     );
   });
 
-  it("shows the indicator line for intermediate brightness values", () => {
-    renderWithBrightness("0");
-    const knob = screen.getByTestId("brightness-knob");
-    const indicator = knob.querySelector(".brightness-knob-line");
-    expect(indicator).not.toBeNull();
+  it("applies and saves each manual phase as the range moves", () => {
+    const slider = renderMenu();
+    for (const [mode, phase] of [
+      ["-3", "crescent"],
+      ["-2", "half"],
+      ["-1", "full"],
+      ["0", "eclipse"],
+      ["+1", "sunrise"],
+      ["+2", "morning"],
+      ["+3", "sun"],
+    ]) {
+      fireEvent.change(slider, { target: { value: Number(mode) } });
+      expect(slider.valueAsNumber).toBe(Number(mode));
+      expect(screen.getByTestId("brightness-knob")).toHaveAttribute(
+        "data-phase",
+        phase
+      );
+      expect(document.documentElement).toHaveAttribute("data-brightness", mode);
+      expect(localStorage.getItem("brightness-mode")).toBe(mode);
+    }
   });
 
-  it("keeps track edge icons visible when not at extremes", () => {
-    renderWithBrightness("+1");
-    expect(
-      screen.getByTestId("brightness-track-icon-moon").className
-    ).not.toContain("opacity-0");
-    expect(
-      screen.getByTestId("brightness-track-icon-sun").className
-    ).not.toContain("opacity-0");
-  });
-
-  it("handles clicking the track to jump to a brightness mode", () => {
-    renderWithBrightness("-3");
-    const track = screen.getByTestId("brightness-track");
-    const rectSpy = vi.spyOn(track, "getBoundingClientRect").mockReturnValue({
-      width: 300,
-      height: 44,
-      top: 0,
-      left: 0,
-      right: 300,
-      bottom: 44,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    });
-
-    fireEvent.click(track, { clientX: 150, clientY: 22 });
-
-    expect(mockSetBrightness).toHaveBeenCalledWith("0");
-    rectSpy.mockRestore();
-  });
-
-  it("supports dragging the knob to the maximum value", () => {
-    renderWithBrightness("0");
-    const track = screen.getByTestId("brightness-track");
-    const knob = screen.getByTestId("brightness-knob");
-
-    const rectSpy = vi.spyOn(track, "getBoundingClientRect").mockReturnValue({
-      width: 240,
-      height: 44,
-      top: 0,
-      left: 0,
-      right: 240,
-      bottom: 44,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    });
-
-    fireEvent.mouseDown(knob, { clientX: 0, clientY: 22 });
-    fireEvent.mouseMove(document, { clientX: 240, clientY: 22 });
-    fireEvent.mouseUp(document);
-
-    expect(mockSetBrightness).toHaveBeenLastCalledWith("+3");
-    rectSpy.mockRestore();
-  });
-
-  it("announces automatic mode through aria-valuetext", () => {
-    renderWithBrightness("auto");
-    const slider = screen.getByRole("slider");
+  it("toggles the mobile Auto button between automatic and neutral", () => {
+    const slider = renderMenu();
+    const auto = screen.getByRole("button", { name: "Auto", pressed: false });
+    fireEvent.click(auto);
+    expect(auto).toHaveAttribute("aria-pressed", "true");
     expect(slider).toHaveAttribute("aria-valuetext", "Automatic brightness");
+    expect(screen.getByTestId("brightness-knob")).toHaveAttribute(
+      "data-phase",
+      "auto"
+    );
+    expect(localStorage.getItem("brightness-mode")).toBe("auto");
+    fireEvent.click(auto);
+    expect(auto).toHaveAttribute("aria-pressed", "false");
+    expect(slider).toHaveAttribute("aria-valuetext", "Brightness neutral");
+    expect(localStorage.getItem("brightness-mode")).toBe("0");
+  });
+
+  it("respects modified keys and uses the first arrow to exit Auto", () => {
+    const slider = renderMenu();
+    fireEvent.keyDown(slider, { key: "a", ctrlKey: true });
+    expect(slider).toHaveAttribute("aria-valuetext", "Brightness neutral");
+    fireEvent.keyDown(slider, { key: "a" });
+    expect(slider).toHaveAttribute("aria-valuetext", "Automatic brightness");
+    expect(fireEvent.keyDown(slider, { key: "ArrowRight" })).toBe(false);
+    expect(slider).toHaveAttribute("aria-valuetext", "Brightness neutral");
+    expect(fireEvent.keyDown(slider, { key: "ArrowRight" })).toBe(true);
+  });
+
+  it("synchronizes desktop and mobile without sharing label or hint IDs", () => {
+    render(
+      <BrightnessProvider>
+        <EclipseSlider />
+        <BrightnessControl />
+      </BrightnessProvider>
+    );
+    const [desktop, mobile] = screen.getAllByRole("slider", { name });
+    expect(desktop.id).not.toBe(mobile.id);
+    expect(desktop.getAttribute("aria-describedby")).not.toBe(
+      mobile.getAttribute("aria-describedby")
+    );
+    fireEvent.change(desktop, { target: { value: "2" } });
+    expect(mobile).toHaveAttribute("aria-valuetext", "Brightness increase 2");
+    fireEvent.click(screen.getByRole("button", { name: "Auto" }));
+    expect(desktop).toHaveAttribute("aria-valuetext", "Automatic brightness");
   });
 });
