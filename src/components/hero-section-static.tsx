@@ -3,16 +3,14 @@
 import { AnimatedBlobContainer } from "@/components/animated-blob-container";
 import { Button } from "@/components/ui/button";
 import { facts } from "@/data/facts";
-import {
-  useBrightness,
-  type BrightnessMode,
-} from "@/lib/brightness-context";
+import { useBrightness, type BrightnessMode } from "@/lib/brightness-context";
 import { useChatSidebar } from "@/lib/chat-sidebar-context";
 import {
   elonOperationalProof,
   elonProofHighlights,
   qualityProof,
 } from "@/lib/proof";
+import { cn } from "@/lib/utils";
 import { ArrowRight, Download, Mail, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -29,7 +27,7 @@ const BRIGHTNESS_STOPS: readonly { mode: BrightnessMode; label: string }[] = [
 ] as const;
 
 export function HeroSectionStatic() {
-  const { openSidebar } = useChatSidebar();
+  const { isPinned, openSidebar } = useChatSidebar();
   const { brightness, setBrightness } = useBrightness();
   const [isMounted, setIsMounted] = useState(false);
 
@@ -40,11 +38,16 @@ export function HeroSectionStatic() {
   const activeBrightness: BrightnessMode = isMounted ? brightness : "0";
 
   return (
-    <section className="cybersynth-grid relative overflow-hidden border-b-2 border-border-line px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-      <div className="container mx-auto max-w-7xl">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+    <section
+      className={cn(
+        "cybersynth-grid relative overflow-hidden border-b-2 border-border-line px-4 py-6 @min-[40rem]/shell:px-6 @5xl/shell:px-8",
+        !isPinned && "@min-[40rem]/shell:py-8 @5xl/shell:py-12"
+      )}
+    >
+      <div className="mx-auto max-w-7xl">
+        <div className="grid grid-cols-1 gap-5 @5xl/shell:grid-cols-12">
           {/* Left 8 Columns: Thesis, Proof Badges & Primary Actions */}
-          <div className="flex flex-col justify-between gap-6 border-2 border-border-line bg-surf-1 p-6 sm:p-8 lg:col-span-8">
+          <div className="flex min-w-0 flex-col justify-between gap-5 border-2 border-border-line bg-surf-1 p-4 @min-[40rem]/shell:gap-6 @min-[40rem]/shell:p-8 @5xl/shell:col-span-8">
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
               <span className="font-bold text-synth-red">
                 ● SYSTEM_READY {"//"} ELON UNIVERSITY PRODUCTION
@@ -55,10 +58,10 @@ export function HeroSectionStatic() {
             </div>
 
             <div className="space-y-4">
-              <h1 className="hero-slide-up text-3xl font-black leading-[1.04] tracking-tight text-text-1 sm:text-5xl lg:text-[3.35rem]">
+              <h1 className="hero-slide-up text-balance text-[clamp(1.75rem,0.75rem+5.5cqi,3rem)] font-black leading-[1.04] tracking-tight text-text-1 @5xl/shell:text-[3.35rem]">
                 I BUILT TUEL SO A UNIVERSITY CAN VERIFY EVERY ANSWER.
               </h1>
-              <p className="hero-slide-up-delay-1 max-w-2xl text-base leading-relaxed text-text-2 sm:text-lg">
+              <p className="hero-slide-up-delay-1 max-w-2xl text-pretty text-base leading-relaxed text-text-2 @min-[40rem]/shell:text-lg">
                 AI Full-Stack Engineer &amp; EdTech Founder combining{" "}
                 <strong className="text-text-1">
                   Next.js 15, FastAPI, and LangGraph
@@ -82,17 +85,17 @@ export function HeroSectionStatic() {
               </p>
             </div>
 
-            <div className="space-y-4">
+            <div className="@container/actions space-y-4">
               {/* Proof Telemetry Strip */}
-              <div className="hero-slide-up-delay-2 flex flex-wrap gap-2.5 font-mono text-xs font-bold">
+              <div className="hero-slide-up-delay-2 grid grid-cols-2 gap-2 text-center font-mono text-xs font-bold *:flex *:items-center *:justify-center *:border-2 *:border-border-line *:px-1 *:py-2 *:uppercase @min-[40rem]/actions:*:px-3.5 @min-[40rem]/actions:flex @min-[40rem]/actions:gap-2.5">
                 {elonProofHighlights.map((chip, index) => (
                   <span
                     key={chip.text}
                     title={chip.title}
                     className={
                       index === 0
-                        ? "border-2 border-border-line bg-synth-volt px-3.5 py-2 uppercase text-synth-volt-fg"
-                        : "border-2 border-border-line bg-surf-0 px-3.5 py-2 uppercase text-text-1"
+                        ? "bg-synth-volt text-synth-volt-fg"
+                        : "bg-surf-0 text-text-1"
                     }
                   >
                     {chip.text}
@@ -100,19 +103,19 @@ export function HeroSectionStatic() {
                 ))}
                 <span
                   title="Production token throughput on Elon AI"
-                  className="border-2 border-border-line bg-surf-0 px-3.5 py-2 uppercase text-text-1"
+                  className="bg-surf-0 text-text-1"
                 >
                   {elonOperationalProof.totalTokens} tokens
                 </span>
               </div>
 
               {/* Action Row */}
-              <div className="hero-slide-up-delay-3 flex flex-wrap gap-2.5">
+              <div className="hero-slide-up-delay-3 grid grid-cols-2 gap-2 @min-[40rem]/actions:flex @min-[40rem]/actions:items-center @min-[40rem]/actions:gap-2.5">
                 <Button
                   asChild
                   size="lg"
                   aria-label="View projects by Omer Akben"
-                  className="h-12 w-full sm:h-10 sm:w-auto rounded-none border-2 border-border-line bg-synth-volt font-mono text-xs font-bold uppercase text-synth-volt-fg hover:opacity-90"
+                  className="h-12 @max-[22rem]/actions:col-span-2 @min-[40rem]/actions:h-10 rounded-none border-2 border-border-line bg-synth-volt font-mono text-xs font-bold uppercase text-synth-volt-fg hover:opacity-90"
                 >
                   <Link href="/projects">
                     View Projects
@@ -125,7 +128,7 @@ export function HeroSectionStatic() {
                   size="lg"
                   variant="outline"
                   aria-label="Information for recruiters"
-                  className="h-12 w-full sm:h-10 sm:w-auto rounded-none border-2 border-border-line bg-surf-0 font-mono text-xs font-bold uppercase text-text-1 hover:border-brand-primary hover:bg-surf-2 hover:text-text-1"
+                  className="h-12 @max-[22rem]/actions:col-span-2 @min-[40rem]/actions:h-10 rounded-none border-2 border-border-line bg-surf-0 font-mono text-xs font-bold uppercase text-text-1 hover:border-brand-primary hover:bg-surf-2 hover:text-text-1"
                 >
                   <Link href="/recruiter">
                     <UserCheck className="mr-2 h-4 w-4" />
@@ -137,7 +140,7 @@ export function HeroSectionStatic() {
                   asChild
                   size="lg"
                   variant="ghost"
-                  className="rounded-none border-2 border-transparent bg-transparent px-3 font-mono text-xs font-bold uppercase text-text-2 underline-offset-4 hover:bg-transparent hover:text-text-1 hover:underline"
+                  className="rounded-none border-2 border-transparent bg-transparent px-3 @max-[40rem]/actions:has-[>svg]:px-1 font-mono text-xs font-bold uppercase text-text-2 underline-offset-4 hover:bg-transparent hover:text-text-1 hover:underline"
                 >
                   <a
                     href="/assets/Omer_Akben_Resume.pdf"
@@ -153,7 +156,7 @@ export function HeroSectionStatic() {
                   size="lg"
                   variant="ghost"
                   aria-label="Contact Omer"
-                  className="rounded-none border-2 border-transparent bg-transparent px-3 font-mono text-xs font-bold uppercase text-text-2 underline-offset-4 hover:bg-transparent hover:text-text-1 hover:underline"
+                  className="rounded-none border-2 border-transparent bg-transparent px-3 @max-[40rem]/actions:has-[>svg]:px-1 font-mono text-xs font-bold uppercase text-text-2 underline-offset-4 hover:bg-transparent hover:text-text-1 hover:underline"
                 >
                   <Link href="/contact">
                     <Mail className="mr-2 h-4 w-4" />
@@ -165,7 +168,7 @@ export function HeroSectionStatic() {
           </div>
 
           {/* Right 4 Columns: 8-Stop Luminosity Fader + Telemetry + Ozzy Core */}
-          <div className="flex flex-col justify-between gap-4 border-2 border-border-line bg-surf-1 p-6 lg:col-span-4">
+          <div className="grid grid-cols-1 gap-4 border-2 border-border-line bg-surf-1 p-4 @min-[40rem]/shell:grid-cols-2 @min-[40rem]/shell:p-8 @5xl/shell:col-span-4 @5xl/shell:flex @5xl/shell:flex-col @5xl/shell:justify-between @5xl/shell:p-6">
             <div className="space-y-3">
               <div className="flex items-center justify-between font-mono text-xs font-bold">
                 <span className="text-text-1">8-STOP LUMINOSITY FADER</span>
@@ -175,7 +178,7 @@ export function HeroSectionStatic() {
               </div>
 
               <div
-                className="grid grid-cols-4 gap-1.5"
+                className="grid auto-rows-[2.75rem] grid-cols-4 gap-1.5"
                 role="group"
                 aria-label="8-stop luminosity presets"
               >
@@ -200,7 +203,7 @@ export function HeroSectionStatic() {
               </div>
             </div>
 
-            <div className="space-y-2 border-2 border-border-line bg-surf-0 p-4 font-mono text-xs">
+            <div className="flex flex-col justify-between gap-2 border-2 border-border-line bg-surf-0 p-4 font-mono text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-text-2">SESSIONS</span>
                 <strong className="text-text-1">
@@ -222,7 +225,7 @@ export function HeroSectionStatic() {
             </div>
 
             {/* Ozzy AI Neural Core Bay (Desktop) */}
-            <div className="hidden lg:block relative hero-fade-in-right">
+            <div className="hidden @5xl/shell:block relative hero-fade-in-right">
               <div className="flex items-center justify-between gap-3 border-2 border-border-line bg-surf-0 p-3">
                 <div className="space-y-1 font-mono text-xs">
                   <div className="font-bold text-synth-red">

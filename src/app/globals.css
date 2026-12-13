@@ -2,6 +2,9 @@
 @plugin "../lib/tailwind-scrollbar-plugin";
 
 :root {
+  /* A wide saved pin must leave a usable column for the site. */
+  --pinned-sidebar-max: max(0px, 100% - 20rem);
+
   --font-size: 16px;
 
   /* Base theme tokens (shadcn/ui compatibility) */
@@ -627,7 +630,8 @@ html {
 
   /* App shell container with dynamic sidebar margin */
   .app-shell-container {
-    margin-right: var(--sidebar-margin, 0);
+    --sidebar-margin: min(var(--sidebar-width), var(--pinned-sidebar-max));
+    margin-right: var(--sidebar-margin);
   }
 
   /* Skip to content link - ensure it's visible when focused */

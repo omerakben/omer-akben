@@ -223,9 +223,11 @@ describe('ShaderBlob', () => {
 
     render(<ShaderBlob />);
 
-    // Should still render canvas
+    // A blank canvas would leave Home and the Ozzy controls invisible.
     const canvas = screen.getByRole('button');
     expect(canvas).toBeInTheDocument();
+    expect(mockGetContext.mock.results[0].value.drawElements).toHaveBeenCalledTimes(1);
+    expect(global.requestAnimationFrame).not.toHaveBeenCalled();
   });
 
   it('cleans up resources on unmount', () => {

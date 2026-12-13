@@ -147,7 +147,6 @@ export function ShaderBlob({
   } | null>(null);
   const startTimeRef = useRef<number>(0);
   const [isHovered, setIsHovered] = useState(false);
-  const reducedMotion = useRef(false);
   const isPausedRef = useRef(false);
 
   // Track mouse position
@@ -173,7 +172,6 @@ export function ShaderBlob({
 
     // Check for reduced motion preference
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    reducedMotion.current = mediaQuery.matches;
 
     // Setup Intersection Observer to pause when off-screen
     const intersectionObserver = new IntersectionObserver(
@@ -227,28 +225,19 @@ export function ShaderBlob({
     // Get initial colors from design tokens
     let colors = getShaderColors();
 
-    // Observer for brightness mode changes
-    const observer = new MutationObserver(() => {
-      colors = getShaderColors();
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-brightness'],
-    });
-
     // Render function
     const render = () => {
       if (!gl || !programInfoRef.current) return;
 
-      // Skip rendering if paused (off-screen or tab inactive) or reduced motion
-      if (isPausedRef.current || reducedMotion.current) {
+      // Draw a still icon even when animation is disabled.
+      const still = mediaQuery.matches;
+      if (!still && isPausedRef.current) {
         // Continue RAF loop to detect resume, but skip expensive rendering
         animationRef.current = requestAnimationFrame(render);
         return;
       }
 
-      const currentTime = (Date.now() - startTimeRef.current) / 1000;
+      const currentTime = still ? 0 : (Date.now() - startTimeRef.current) / 1000;
       const mousePos = mousePositionRef.current;
 
       // Clear and setup
@@ -297,14 +286,29 @@ export function ShaderBlob({
         gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
       }
 
-      animationRef.current = requestAnimationFrame(render);
+      if (!still) animationRef.current = requestAnimationFrame(render);
     };
 
+    const observer = new MutationObserver(() => {
+      colors = getShaderColors();
+      if (mediaQuery.matches) render();
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-brightness'],
+    });
+
+    const onMotionChange = () => {
+      cancelAnimationFrame(animationRef.current);
+      render();
+    };
+    mediaQuery.addEventListener('change', onMotionChange);
     render();
 
     // Cleanup
     return () => {
       cancelAnimationFrame(animationRef.current);
+      mediaQuery.removeEventListener('change', onMotionChange);
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       observer.disconnect();
@@ -321,7 +325,7 @@ export function ShaderBlob({
     <canvas
       ref={canvasRef}
       className={cn(
-        'rounded-full transition-transform duration-300',
+        'rounded-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:scale-[1.03]',
         !asIcon && 'cursor-pointer',
         !asIcon && 'focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2',
         className
@@ -329,7 +333,6 @@ export function ShaderBlob({
       style={{
         width: size,
         height: size,
-        transform: isHovered ? 'scale(1.03)' : 'scale(1)',
         boxShadow: isHovered ? '0 0 30px rgba(255, 255, 255, 0.2)' : 'none',
       }}
       onClick={onClick}

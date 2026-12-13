@@ -57,8 +57,8 @@ export default async function HomePage() {
       <HeroSectionStatic />
 
       {/* Fluid 3D Wave & Architecture Deck */}
-      <div className="cybersynth-grid px-4 pt-8 pb-4 sm:px-6 lg:px-8">
-        <div className="container mx-auto max-w-7xl">
+      <div className="cybersynth-grid px-4 pt-8 pb-4 @min-[40rem]/shell:px-6 @5xl/shell:px-8">
+        <div className="mx-auto max-w-7xl">
           <CyberWaveDeck />
         </div>
       </div>
@@ -67,17 +67,17 @@ export default async function HomePage() {
       <TechMarqueeSection />
 
       {/* Featured Projects Section */}
-      <section className="cybersynth-grid border-t-2 border-border-line px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="container mx-auto max-w-7xl">
+      <section className="cybersynth-grid border-t-2 border-border-line px-4 py-16 @min-[40rem]/shell:px-6 @5xl/shell:px-8 @5xl/shell:py-20">
+        <div className="mx-auto max-w-7xl">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="mb-2 font-mono text-xs font-bold text-synth-red">
                 {"// 01_FEATURED_SYSTEMS"}
               </div>
-              <h2 className="mb-2 text-3xl font-black tracking-tight text-text-1 md:text-4xl">
+              <h2 className="mb-2 text-3xl font-black tracking-tight text-text-1 @3xl/shell:text-4xl">
                 Featured Projects
               </h2>
-              <p className="max-w-2xl text-base text-text-2 sm:text-lg">
+              <p className="max-w-2xl text-base text-text-2 @min-[40rem]/shell:text-lg">
                 Production AI/ML systems, open-source motion libraries, and
                 full-stack architecture.
               </p>
@@ -85,7 +85,7 @@ export default async function HomePage() {
             <Button
               asChild
               variant="outline"
-              className="hidden rounded-none border-2 border-border-line bg-surf-1 font-mono text-xs font-bold uppercase text-text-1 hover:border-brand-primary md:flex"
+              className="hidden rounded-none border-2 border-border-line bg-surf-1 font-mono text-xs font-bold uppercase text-text-1 hover:border-brand-primary @3xl/shell:flex"
             >
               <Link href="/projects">
                 <Briefcase className="mr-2 h-4 w-4" />
@@ -97,7 +97,7 @@ export default async function HomePage() {
 
           <div className="space-y-6">
             {/* First Row - 2 Cards */}
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 @3xl/shell:grid-cols-2">
               {featuredProjects
                 .slice(0, FEATURED_PROJECTS_FIRST_ROW_COUNT)
                 .map((project, index) => (
@@ -119,7 +119,7 @@ export default async function HomePage() {
 
             {/* Second Row - 3 Cards */}
             {featuredProjects.length > FEATURED_PROJECTS_FIRST_ROW_COUNT && (
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-6 @3xl/shell:grid-cols-2 @5xl/shell:grid-cols-3">
                 {featuredProjects
                   .slice(
                     FEATURED_PROJECTS_FIRST_ROW_COUNT,
@@ -144,7 +144,7 @@ export default async function HomePage() {
             )}
           </div>
 
-          <div className="mt-8 flex justify-center md:hidden">
+          <div className="mt-8 flex justify-center @3xl/shell:hidden">
             <Button
               asChild
               variant="outline"
@@ -161,16 +161,16 @@ export default async function HomePage() {
       </section>
 
       {/* Testimonials Section */}
-      <section className="border-y-2 border-border-line bg-surf-1 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="container mx-auto max-w-7xl">
+      <section className="border-y-2 border-border-line bg-surf-1 px-4 py-16 @min-[40rem]/shell:px-6 @5xl/shell:px-8 @5xl/shell:py-20">
+        <div className="mx-auto max-w-7xl">
           <div className="mb-12 text-center">
             <div className="mb-2 font-mono text-xs font-bold text-synth-emerald">
               {"// 02_PEER_VERIFICATION"}
             </div>
-            <h2 className="mb-3 text-3xl font-black tracking-tight text-text-1 md:text-4xl">
+            <h2 className="mb-3 text-3xl font-black tracking-tight text-text-1 @3xl/shell:text-4xl">
               What People Say
             </h2>
-            <p className="mx-auto max-w-2xl text-base text-text-2 sm:text-lg">
+            <p className="mx-auto max-w-2xl text-base text-text-2 @min-[40rem]/shell:text-lg">
               Testimonials from engineering leaders, clients, and collaborators.
             </p>
           </div>
@@ -184,7 +184,7 @@ export default async function HomePage() {
               </h3>
               <div className="h-[2px] flex-1 bg-border-line" />
             </div>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 @3xl/shell:grid-cols-2">
               {leadershipTestimonials.map((testimonial) => (
                 <Card
                   key={testimonial.id}
@@ -237,7 +237,7 @@ export default async function HomePage() {
               </h3>
               <div className="h-[2px] flex-1 bg-border-line" />
             </div>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-6 @3xl/shell:grid-cols-2 @5xl/shell:grid-cols-4">
               {teamTestimonials.map((testimonial) => (
                 <Card
                   key={testimonial.id}
@@ -284,19 +284,19 @@ export default async function HomePage() {
       </section>
 
       {/* CTA Section */}
-      <section className="cybersynth-grid px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="container mx-auto max-w-4xl border-2 border-border-line bg-surf-1 p-8 text-center sm:p-12">
+      <section className="cybersynth-grid px-4 py-16 @min-[40rem]/shell:px-6 @5xl/shell:px-8 @5xl/shell:py-20">
+        <div className="mx-auto max-w-4xl border-2 border-border-line bg-surf-1 p-8 text-center @min-[40rem]/shell:p-12">
           <div className="mb-3 font-mono text-xs font-bold text-synth-red">
             {"// 03_INITIATE_HANDSHAKE"}
           </div>
-          <h2 className="mb-4 text-3xl font-black tracking-tight text-text-1 md:text-4xl">
+          <h2 className="mb-4 text-3xl font-black tracking-tight text-text-1 @3xl/shell:text-4xl">
             Let&apos;s Work Together
           </h2>
-          <p className="mx-auto mb-8 max-w-2xl text-base text-text-2 sm:text-lg">
+          <p className="mx-auto mb-8 max-w-2xl text-base text-text-2 @min-[40rem]/shell:text-lg">
             Building verified AI for learning. Open to strong AI engineering
             roles, plus TUEL walkthroughs and scoped builds.
           </p>
-          <div className="flex flex-col justify-center gap-4 sm:flex-row">
+          <div className="flex flex-col justify-center gap-4 @min-[40rem]/shell:flex-row">
             <Button
               asChild
               size="lg"
