@@ -1,0 +1,479 @@
+/* One continuous phase keeps the lens, sky and eclipse in sync on long jumps.
+   Without property registration the same formulas draw the final state. */
+@property --luminosity-phase {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.slider {
+  --thumb: 3.25rem;
+  --ink: #100f1b;
+  --midnight: #151b30;
+  --silver: #c3d5f1;
+  --pearl: #fffdf4;
+  --gold: #ffcf80;
+  --apricot: #ff9167;
+  --bronze: #633511;
+  --glint: rgb(255 255 255 / 65%);
+  --haze: rgb(233 239 255 / 22%);
+  --shadow: rgb(5 4 15 / 46%);
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  height: 2.75rem;
+  border-radius: 999px;
+}
+
+@media (width >= 64rem) {
+  .slider[data-menu="false"] {
+    width: clamp(13.5rem, 100vw - 51rem, 15.5rem);
+  }
+}
+
+.range {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: inherit;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: 100%;
+  background: transparent;
+}
+
+.range::-moz-range-thumb {
+  width: var(--thumb);
+  height: 100%;
+  background: transparent;
+  border: 0;
+}
+
+.range:active {
+  cursor: grabbing;
+}
+
+.slider .range:focus-visible {
+  outline: 2px solid var(--text-1);
+  outline-offset: 3px;
+}
+
+.scene {
+  --luminosity-phase: var(--level);
+  --phase: var(--luminosity-phase);
+  --daylight: clamp(0, (var(--phase) - 0.8) / 2.2, 1);
+  --eclipse: clamp(0, 1 - max(var(--phase), -1 * var(--phase)), 1);
+  --light: color-mix(in srgb, var(--gold) 55%, var(--pearl));
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 70% 110% at 2% 15%,
+      var(--neutral-800),
+      transparent 70%
+    ),
+    linear-gradient(115deg, var(--midnight), var(--ink) 57%, var(--neutral-900));
+  box-shadow:
+    inset 0 1px 5px var(--shadow),
+    0 0 0 1px color-mix(in srgb, var(--text-1) 48%, transparent),
+    0 3px 7px var(--shadow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slider .scene {
+    /* Keep the local phase running through the site's atomic theme change. */
+    transition-property: --luminosity-phase !important;
+    transition-duration: var(--travel-time);
+    transition-timing-function: cubic-bezier(0.36, 0, 0.2, 1);
+  }
+
+  /* Glide through totality for about a second without pausing the lens. */
+  .slider[data-sweep="true"] .scene {
+    transition-duration: 2.1s;
+    transition-timing-function: linear(
+      0,
+      0.018 3%,
+      0.095 7%,
+      0.33 17%,
+      0.425 23%,
+      0.47 28%,
+      0.49 36%,
+      0.5 50%,
+      0.51 64%,
+      0.53 72%,
+      0.575 77%,
+      0.67 83%,
+      0.905 93%,
+      0.982 97%,
+      1
+    );
+  }
+
+  .slider[data-dragging="true"] .scene {
+    transition-duration: 90ms;
+    transition-timing-function: ease-out;
+  }
+}
+
+.dawn,
+.day,
+.silk {
+  position: absolute;
+  inset: 0;
+}
+
+.dawn {
+  background:
+    radial-gradient(ellipse 56% 95% at 82% 66%, var(--gold), transparent 65%),
+    linear-gradient(
+      158deg,
+      var(--midnight) 5%,
+      var(--neutral-700) 34%,
+      var(--apricot) 78%,
+      var(--bronze)
+    );
+  opacity: clamp(0, (var(--phase) + 2) / 3, 1);
+}
+
+.day {
+  background:
+    radial-gradient(ellipse 70% 125% at 97% 6%, var(--pearl), transparent 66%),
+    linear-gradient(155deg, var(--silver), var(--pearl) 55%, var(--gold));
+  opacity: var(--daylight);
+}
+
+/* Curved highlights catch the light like folds in satin behind the glass. */
+.silk {
+  background:
+    radial-gradient(
+      ellipse 90% 184% at 77% -99%,
+      transparent 82%,
+      var(--haze) 83%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 87% 200% at 0% -140%,
+      transparent 82%,
+      var(--glint) 83%,
+      transparent 97%
+    ),
+    radial-gradient(
+      ellipse 102% 200% at 112% 226%,
+      transparent 83%,
+      var(--glint) 84%,
+      transparent 97%
+    ),
+    linear-gradient(115deg, transparent 20%, var(--shadow) 47%, transparent 69%);
+  opacity: 0.43;
+  transform: translateX(calc(var(--phase) * -4%)) scaleX(1.25);
+}
+
+/* A few distant stars fade out before sunrise. */
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 19% 69%, var(--glint) 0.6px, transparent 1px),
+    radial-gradient(circle at 30% 28%, var(--pearl) 0.8px, transparent 1.3px),
+    radial-gradient(circle at 42% 72%, var(--glint) 0.6px, transparent 1px),
+    radial-gradient(circle at 55% 19%, var(--glint) 0.6px, transparent 1px),
+    radial-gradient(circle at 68% 66%, var(--pearl) 0.6px, transparent 1.3px),
+    radial-gradient(circle at 81% 30%, var(--glint) 0.5px, transparent 1px);
+  opacity: clamp(0, (1 - var(--phase)) / 4, 1);
+}
+
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 1px var(--glint),
+    inset 0 -2px 4px var(--shadow);
+}
+
+.stops {
+  position: absolute;
+  inset: 0 calc(var(--thumb) / 2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: color-mix(
+    in srgb,
+    var(--pearl),
+    var(--ink) clamp(0%, (var(--phase) - 1) * 100%, 100%)
+  );
+}
+
+.stops span {
+  width: 3px;
+  height: 3px;
+  margin-inline: -1.5px;
+  background: currentColor;
+  border-radius: 50%;
+  opacity: 0.78;
+  box-shadow: 0 0 3px var(--shadow);
+}
+
+.moon,
+.sun {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.65;
+  filter: drop-shadow(0 1px 2px var(--shadow));
+}
+
+.moon {
+  margin: 0 -9px;
+  opacity: calc((var(--icon-fade, 2.4) + var(--phase)) * 2.5);
+}
+
+.stops span:nth-last-child(-n + 3),
+.sun {
+  color: color-mix(
+    in srgb,
+    var(--pearl),
+    var(--ink) clamp(0%, (var(--phase) + 1) * 100%, 100%)
+  );
+}
+
+.sun {
+  margin: 0 -9px;
+  opacity: calc((var(--icon-fade, 2.4) - var(--phase)) * 2.5);
+}
+
+/* Translation is a fraction of the range's native travel, excluding its thumb. */
+.travel {
+  position: absolute;
+  inset: 0 var(--thumb) 0 0;
+  transform: translateX(calc((var(--phase) + 3) * 100% / 6));
+}
+
+.lens {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(var(--thumb) - 6px);
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      145deg,
+      var(--glint),
+      transparent 27% 68%,
+      var(--glint) 96%
+    ),
+    radial-gradient(
+      ellipse at 50% 48%,
+      var(--ink) 15%,
+      var(--shadow) 71%,
+      transparent
+    );
+  box-shadow:
+    inset 0 0 0 1px var(--haze),
+    inset 0 2px 5px var(--glint),
+    inset 0 -3px 6px var(--glint),
+    0 1px 2px var(--ink),
+    0 3px 9px var(--shadow);
+}
+
+/* Fade the nearer icon one stop earlier if the lens would cover it. */
+@container (width < 15.5rem) {
+  .stops {
+    --icon-fade: 2;
+  }
+}
+
+/* Keep the thumb under a quarter of the track so it cannot intercept
+   taps on adjacent stops, which are one sixth of the remaining travel apart. */
+@container (width < 13.5rem) {
+  .range,
+  .scene {
+    --thumb: 23cqi;
+  }
+
+  .lens {
+    inset-block: max(3px, (100% - var(--thumb)) / 2 + 3px);
+  }
+}
+
+/* The strongest reflections sit on opposite edges of the curved lens. */
+.lens::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from calc(22deg + var(--phase) * 12deg),
+    transparent,
+    var(--haze) 85deg,
+    var(--pearl) 116deg,
+    transparent 170deg,
+    var(--haze) 255deg,
+    var(--pearl) 307deg,
+    transparent
+  );
+  mask:
+    linear-gradient(var(--ink) 0 0) content-box,
+    linear-gradient(var(--ink) 0 0);
+  mask-composite: exclude;
+}
+
+.orb,
+.solar {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+}
+
+.lunar,
+.corona {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.lunar {
+  --moonlight: radial-gradient(
+    circle at 30% 55%,
+    var(--pearl) 30%,
+    var(--silver)
+  );
+  background:
+    linear-gradient(to right, transparent 50%, var(--ink) 50%), var(--moonlight);
+  transform: rotate(-38deg);
+  filter: drop-shadow(0 0 4px var(--glint));
+  overflow: hidden;
+  opacity: calc(-4 * var(--phase));
+}
+
+/* Two half discs share a terminator. The ellipse first shades the
+   bright half, then lights the dark half as it waxes to a full moon. */
+.lunar::before,
+.lunar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.lunar::before {
+  background: var(--ink);
+  transform: scaleX(clamp(0, (-2 - var(--phase)) * 0.5, 0.5));
+}
+
+.lunar::after {
+  background: var(--moonlight);
+  transform: scaleX(clamp(0, var(--phase) + 2, 1));
+  box-shadow: inset calc(min(0, -1 - var(--phase)) * 18px) 0 var(--ink);
+}
+
+.corona {
+  background: var(--ink);
+  border: 1.5px solid var(--light);
+  box-shadow:
+    0 0 4px var(--gold),
+    0 0 12px var(--apricot),
+    inset 0 0 3px var(--bronze);
+  opacity: calc(1.5 * var(--eclipse) - 0.2);
+  transform: rotate(calc(38deg * var(--phase)));
+}
+
+.corona::before {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  top: 0;
+  right: 0;
+  background: var(--pearl);
+  border-radius: 50%;
+  box-shadow:
+    0 0 4px 1px var(--light),
+    0 0 8px 2px var(--gold);
+}
+
+.solar {
+  opacity: calc((var(--phase) - 0.3) / 0.7);
+  filter: drop-shadow(0 0 2px var(--gold));
+}
+
+.rays {
+  position: absolute;
+  width: 25px;
+  height: 25px;
+  clip-path: inset(0 0 clamp(0%, (2 - var(--phase)) * 45%, 45%) 0);
+  fill: var(--light);
+  color: var(--gold);
+  stroke-width: 1.6;
+  transform: translateY(clamp(0%, (2 - var(--phase)) * 9%, 9%))
+    rotate(calc(max(0, var(--phase) - 2) * 45deg))
+    scale(clamp(0.86, 0.48 + var(--phase) * 0.19, 1.05));
+}
+
+.horizon {
+  position: absolute;
+  inset: 63% 1px auto;
+  height: 1px;
+  background: var(--light);
+  box-shadow: 0 3px 1px var(--gold);
+  opacity: calc(2 - var(--phase));
+  transform: scaleX(clamp(0, 2 - var(--phase), 1));
+}
+
+.auto {
+  color: var(--pearl);
+  position: relative;
+  font:
+    bold 10px/1 var(--font-mono),
+    monospace;
+}
+
+@media (forced-colors: active) {
+  .scene {
+    display: none;
+  }
+
+  .slider[data-auto="true"]::after {
+    content: "Auto";
+    font-size: 12px;
+    line-height: 1;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .range {
+    appearance: auto;
+    background: revert;
+  }
+
+  .range::-webkit-slider-thumb {
+    all: revert;
+  }
+
+  .range::-moz-range-thumb {
+    all: revert;
+  }
+}
