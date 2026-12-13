@@ -734,12 +734,7 @@ export function ChatSidebar() {
             {/* Same 72px bar + 2px rule as AppHeader so the two lines meet. */}
             <div className="flex h-[calc(4.5rem+2px)] items-center justify-between px-4 border-b-2 border-border-line bg-surf-0">
               <div className="flex items-center gap-2">
-                <AnimatedBlobContainer
-                  size={20}
-                  className="rounded-full"
-                  disableCenterDimming={true}
-                  asIcon={true}
-                />
+                <AnimatedBlobContainer placement="title" />
                 <span className="font-semibold text-text-1">AI Ozzy</span>
               </div>
               <div className="flex items-center gap-1">
@@ -928,19 +923,14 @@ export function ChatSidebar() {
                     <div className="flex gap-3 justify-start">
                       <div className="shrink-0">
                         <div className="w-8 h-8 rounded-full bg-brand-primary/20 flex items-center justify-center">
-                          <AnimatedBlobContainer
-                            size={16}
-                            className="rounded-full"
-                            disableCenterDimming={true}
-                            asIcon={true}
-                          />
+                          <AnimatedBlobContainer placement="thinking" />
                         </div>
                       </div>
                       <div className="bg-surf-1 border border-border-line rounded-lg px-3 py-2">
                         <div className="flex gap-1">
-                          <span className="w-2 h-2 rounded-full bg-text-3 animate-bounce" />
-                          <span className="w-2 h-2 rounded-full bg-text-3 animate-bounce animate-delay-200" />
-                          <span className="w-2 h-2 rounded-full bg-text-3 animate-bounce animate-delay-400" />
+                          <span className="w-2 h-2 rounded-full bg-text-3 motion-safe:animate-bounce" />
+                          <span className="w-2 h-2 rounded-full bg-text-3 motion-safe:animate-bounce animate-delay-200" />
+                          <span className="w-2 h-2 rounded-full bg-text-3 motion-safe:animate-bounce animate-delay-400" />
                         </div>
                       </div>
                     </div>

@@ -84,12 +84,7 @@ export const ChatMessage = memo(
           {message.role === "assistant" && (
             <div className="shrink-0">
               <div className="w-8 h-8 rounded-full bg-brand-primary/20 flex items-center justify-center">
-                <AnimatedBlobContainer
-                  size={16}
-                  className="rounded-full"
-                  disableCenterDimming={true}
-                  asIcon={true}
-                />
+                <AnimatedBlobContainer placement="reply" />
               </div>
             </div>
           )}

@@ -58,8 +58,7 @@ describe("GlobalChatButton", () => {
     it("should render shader blob icon", () => {
       renderWithContext();
       const button = screen.getByRole("button");
-      // In JSDOM (no WebGL), AnimatedBlobContainer renders ShaderBlobFallback
-      const blobContainer = button.querySelector("div.rounded-full");
+      const blobContainer = button.querySelector('[data-eclipse="launcher"]');
       expect(blobContainer).toBeInTheDocument();
     });
 

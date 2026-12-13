@@ -40,11 +40,11 @@ export function HeroSectionStatic() {
   const activeBrightness: BrightnessMode = isMounted ? brightness : "0";
 
   return (
-    <section className="cybersynth-grid relative overflow-hidden border-b-2 border-border-line px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+    <section className="cybersynth-grid relative overflow-hidden border-b-2 border-border-line px-4 py-8 @min-[40rem]/shell:px-6 @5xl/shell:px-8 @5xl/shell:py-12">
       <div className="container mx-auto max-w-7xl">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-5 @5xl/shell:grid-cols-12">
           {/* Left 8 Columns: Thesis, Proof Badges & Primary Actions */}
-          <div className="flex flex-col justify-between gap-6 border-2 border-border-line bg-surf-1 p-6 sm:p-8 lg:col-span-8">
+          <div className="flex flex-col justify-between gap-6 border-2 border-border-line bg-surf-1 p-6 @min-[40rem]/shell:p-8 @5xl/shell:col-span-8">
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
               <span className="font-bold text-synth-red">
                 ● SYSTEM_READY {"//"} ELON UNIVERSITY PRODUCTION
@@ -55,10 +55,10 @@ export function HeroSectionStatic() {
             </div>
 
             <div className="space-y-4">
-              <h1 className="hero-slide-up text-3xl font-black leading-[1.04] tracking-tight text-text-1 sm:text-5xl lg:text-[3.35rem]">
+              <h1 className="hero-slide-up text-3xl font-black leading-[1.04] tracking-tight text-text-1 @min-[40rem]/shell:text-5xl @5xl/shell:text-[3.35rem]">
                 I BUILT TUEL SO A UNIVERSITY CAN VERIFY EVERY ANSWER.
               </h1>
-              <p className="hero-slide-up-delay-1 max-w-2xl text-base leading-relaxed text-text-2 sm:text-lg">
+              <p className="hero-slide-up-delay-1 max-w-2xl text-base leading-relaxed text-text-2 @min-[40rem]/shell:text-lg">
                 AI Full-Stack Engineer &amp; EdTech Founder combining{" "}
                 <strong className="text-text-1">
                   Next.js 15, FastAPI, and LangGraph
@@ -112,7 +112,7 @@ export function HeroSectionStatic() {
                   asChild
                   size="lg"
                   aria-label="View projects by Omer Akben"
-                  className="h-12 w-full sm:h-10 sm:w-auto rounded-none border-2 border-border-line bg-synth-volt font-mono text-xs font-bold uppercase text-synth-volt-fg hover:opacity-90"
+                  className="h-12 w-full @min-[40rem]/shell:h-10 @min-[40rem]/shell:w-auto rounded-none border-2 border-border-line bg-synth-volt font-mono text-xs font-bold uppercase text-synth-volt-fg hover:opacity-90"
                 >
                   <Link href="/projects">
                     View Projects
@@ -125,7 +125,7 @@ export function HeroSectionStatic() {
                   size="lg"
                   variant="outline"
                   aria-label="Information for recruiters"
-                  className="h-12 w-full sm:h-10 sm:w-auto rounded-none border-2 border-border-line bg-surf-0 font-mono text-xs font-bold uppercase text-text-1 hover:border-brand-primary hover:bg-surf-2 hover:text-text-1"
+                  className="h-12 w-full @min-[40rem]/shell:h-10 @min-[40rem]/shell:w-auto rounded-none border-2 border-border-line bg-surf-0 font-mono text-xs font-bold uppercase text-text-1 hover:border-brand-primary hover:bg-surf-2 hover:text-text-1"
                 >
                   <Link href="/recruiter">
                     <UserCheck className="mr-2 h-4 w-4" />
@@ -165,7 +165,7 @@ export function HeroSectionStatic() {
           </div>
 
           {/* Right 4 Columns: 8-Stop Luminosity Fader + Telemetry + Ozzy Core */}
-          <div className="flex flex-col justify-between gap-4 border-2 border-border-line bg-surf-1 p-6 lg:col-span-4">
+          <div className="flex flex-col justify-between gap-4 border-2 border-border-line bg-surf-1 p-6 @5xl/shell:col-span-4">
             <div className="space-y-3">
               <div className="flex items-center justify-between font-mono text-xs font-bold">
                 <span className="text-text-1">8-STOP LUMINOSITY FADER</span>
@@ -222,7 +222,7 @@ export function HeroSectionStatic() {
             </div>
 
             {/* Ozzy AI Neural Core Bay (Desktop) */}
-            <div className="hidden lg:block relative hero-fade-in-right">
+            <div className="hidden @5xl/shell:block relative hero-fade-in-right">
               <div className="flex items-center justify-between gap-3 border-2 border-border-line bg-surf-0 p-3">
                 <div className="space-y-1 font-mono text-xs">
                   <div className="font-bold text-synth-red">
@@ -233,14 +233,10 @@ export function HeroSectionStatic() {
                   </div>
                 </div>
                 <div
-                  className="shader-blob-breathe motion-reduce:animate-none shrink-0"
+                  className="shrink-0"
                   title="Talk to my AI twin, Ozzy"
                 >
-                  <AnimatedBlobContainer
-                    onClick={openSidebar}
-                    size={72}
-                    disableCenterDimming={false}
-                  />
+                  <AnimatedBlobContainer placement="core" onClick={openSidebar} />
                 </div>
               </div>
             </div>
