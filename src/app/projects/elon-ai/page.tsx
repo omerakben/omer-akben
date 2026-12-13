@@ -88,7 +88,7 @@ export default function ElonAiProjectPage() {
   }
 
   return (
-    <main className="min-h-screen bg-surf-0 py-20">
+    <article className="min-h-screen bg-surf-0 py-20">
       <div className="max-w-6xl mx-auto px-4 md:px-8">
         <Link
           href="/projects"
@@ -331,6 +331,6 @@ export default function ElonAiProjectPage() {
           </CardContent>
         </Card>
       </div>
-    </main>
+    </article>
   );
 }

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -24,7 +25,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 interface AIEditorModalProps {
@@ -89,12 +90,21 @@ export function AIEditorModal({
   const [customPrompt, setCustomPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [editedText, setEditedText] = useState<string | null>(null);
+  const activeEdit = useRef<AbortController | null>(null);
+  const editedTextId = useId();
 
-  // Reset state when modal closes
-  const handleClose = () => {
+  useEffect(() => {
+    if (isOpen) {
+      return () => activeEdit.current?.abort();
+    }
+
     setCustomPrompt("");
     setEditedText(null);
     setIsLoading(false);
+  }, [isOpen]);
+
+  const handleClose = () => {
+    activeEdit.current?.abort();
     onClose();
   };
 
@@ -103,12 +113,16 @@ export function AIEditorModal({
     operation: TextEditorOperation,
     prompt?: string
   ) => {
+    activeEdit.current?.abort();
+    const controller = new AbortController();
+    activeEdit.current = controller;
     setIsLoading(true);
     setEditedText(null);
 
     try {
       const response = await fetch("/api/text-editor", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: originalText,
@@ -118,6 +132,8 @@ export function AIEditorModal({
       });
 
       const data = await response.json();
+      // The response may already be queued when the editor closes.
+      if (controller.signal.aborted) return;
 
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Failed to edit text");
@@ -126,13 +142,16 @@ export function AIEditorModal({
       setEditedText(data.data.edited);
       toast.success("Text edited successfully");
     } catch (error) {
-      console.error("AI Editor Error:", error);
+      if (controller.signal.aborted) return;
       toast.error(
         error instanceof Error ? error.message : "Failed to edit text"
       );
       setEditedText(null);
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        activeEdit.current = null;
+        setIsLoading(false);
+      }
     }
   };
 
@@ -168,6 +187,9 @@ export function AIEditorModal({
             <Sparkles className="w-5 h-5 text-brand-primary" />
             AI Editor
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Choose an edit and review the result before applying it to your message.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -269,8 +291,11 @@ export function AIEditorModal({
 
               {/* Edited Text */}
               <div className="space-y-1">
-                <p className="text-xs font-medium text-brand-primary">Edited</p>
+                <label htmlFor={editedTextId} className="text-xs font-medium text-brand-primary">
+                  Edited
+                </label>
                 <Textarea
+                  id={editedTextId}
                   value={editedText}
                   onChange={(e) => setEditedText(e.target.value)}
                   rows={10}

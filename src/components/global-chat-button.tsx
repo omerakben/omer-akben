@@ -38,6 +38,7 @@ export function GlobalChatButton() {
 
   return (
     <Button
+      data-chat-launcher
       onClick={openSidebar}
       disabled={!isReady}
       size="lg"

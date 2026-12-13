@@ -1,5 +1,6 @@
 import { MASTRA_PRIMARY_REASONING } from "@/lib/ai/model-config";
 import { getMessageText } from "@/lib/chat/message-utils";
+import { createContactContext } from "@/lib/mastra/contact-context";
 import {
   BasePortfolioAgent,
   type AgentExecutionContext,
@@ -150,6 +151,9 @@ class CoordinatorAgent extends BasePortfolioAgent<"coordinator"> {
     const instructions = await route.instructions(context);
     const stream = await route.agent.stream(toMastraMessages(context.history), {
       instructions,
+      requestContext: intent === "contact"
+        ? createContactContext(context.contactIpKey, context.query)
+        : undefined,
       // Step 0 may call tools. Continue only when that step had no
       // visible text so tool-only TUEL turns still get a prose step.
       // A bio + provide_navigation_links must not start a rewrite step.

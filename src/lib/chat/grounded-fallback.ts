@@ -1,4 +1,4 @@
-import { facts } from "@/data/facts";
+import { automationExperience, facts } from "@/data/facts";
 import { formatElonAcademicProofLine } from "@/lib/proof";
 
 const PRESENCE_PATTERN =
@@ -31,8 +31,8 @@ export function buildGroundedFallback(query: string): string {
 
   if (isAboutQuery(query)) {
     return [
-      `I'm ${facts.personal.fullName}, ${facts.personal.title.toLowerCase()} with ${facts.professional.yearsOfExperience} years spanning QA/SDET and product delivery.`,
-      `I built TUEL AI, a B2B edtech platform deployed at Elon University (${formatElonAcademicProofLine()}).`,
+      `I'm Ozzy, the AI assistant for ${facts.personal.fullName}. Omer is an AI full-stack engineer and EdTech founder with ${automationExperience}.`,
+      `He built TUEL AI, a B2B edtech platform deployed at Elon University (${formatElonAcademicProofLine()}).`,
       "Would you like to explore projects, skills, or the career journey?",
     ].join(" ");
   }

@@ -11,12 +11,15 @@
  * import { statusData } from '@/data/status';
  *
  * // Access hero content
- * const { title, subtitle, ctas } = statusData.hero;
+ * const { title, subtitle, resumeHref } = statusData.hero;
  *
  * // Access capabilities
  * statusData.capabilities.map(cap => <CapabilityCard {...cap} />);
  * ```
  */
+
+import { getProjectStatistics } from "@/lib/agent-knowledge/helpers/project-queries";
+import { getDeployInfo } from "@/lib/status/metrics";
 
 /**
  * Persona types for contextual content targeting
@@ -133,13 +136,7 @@ export interface StatusData {
     title: string;
     /** Subtitle description */
     subtitle: string;
-    /** Call-to-action URLs */
-    ctas: {
-      /** URL to open chat */
-      chatHref: string;
-      /** URL to download resume */
-      resumeHref: string;
-    };
+    resumeHref: string;
   };
   /** Mission statement */
   mission: string;
@@ -161,22 +158,15 @@ export interface StatusData {
   spotlights: Spotlight[];
 }
 
-/**
- * Status page data singleton
- *
- * This object serves as the single source of truth for all status page content.
- * Metrics with placeholder values (e.g., "__BUILD_DATE__") are enriched at runtime
- * by the enrichMetrics() utility function.
- */
+const build = getDeployInfo();
+const portfolio = getProjectStatistics();
+
 export const statusData: StatusData = {
   hero: {
     title: "Live Status & Roadmap",
     subtitle:
-      "This portfolio is a production MVP - fully usable today and improved continuously. Here's what's live, what just shipped, and what's next.",
-    ctas: {
-      chatHref: "/?openChat=1",
-      resumeHref: "/assets/Omer_Akben_Resume.pdf",
-    },
+      "See what’s live, follow recent changes, and try Ozzy while you browse.",
+    resumeHref: "/assets/Omer_Akben_Resume.pdf",
   },
   mission:
     "Build a transparent, production-grade AI portfolio that demonstrates real engineering: measurable performance, strong quality gates, and an agentic assistant that can pre-screen and guide visitors.",
@@ -186,21 +176,21 @@ export const statusData: StatusData = {
     {
       id: "portfolio",
       title: "Portfolio Core",
-      summary: "13 projects, skills matrix, journey timeline, credentials",
+      summary: `${portfolio.total} projects, skills, career history, and credentials`,
       badge: "MVP",
       link: "/projects",
     },
     {
       id: "brightness",
       title: "8-Mode Brightness System",
-      summary: "Auto + manual modes with AA contrast across all modes",
+      summary: "Follow the system theme or pick one of seven brightness levels.",
       badge: "MVP",
       link: "/",
     },
     {
       id: "agentic",
       title: "AI Assistant (Ozzy)",
-      summary: "12 tools, episodic memory, proactive engagement",
+      summary: "Ask about a project, find a credential, or get a resume link.",
       badge: "MVP",
       link: "/",
     },
@@ -226,45 +216,53 @@ export const statusData: StatusData = {
     {
       id: "quality",
       title: "Quality Gates",
-      summary: "813 tests (813 passing), 0 TS errors, 6 automated gates in CI/CD",
+      summary: "CI checks lint, types, unit tests, builds, bundle size, and browser flows.",
       badge: "Live",
     },
     {
       id: "performance",
       title: "Performance",
-      summary: "7.19KB homepage, 90% bundle reduction, sub-second loads",
+      summary: "Bundle budgets and selective icon imports limit client-side code.",
       badge: "Live",
     },
     {
       id: "accessibility",
       title: "Accessibility",
-      summary: "WCAG 2A compliant, keyboard nav, screen reader support",
+      summary: "Keyboard navigation, reduced motion support, and automated axe checks.",
       badge: "Live",
     },
   ],
   metrics: [
     {
       label: "Deploy",
-      value: "__BUILD_DATE__",
+      value: build.buildDate,
       tooltip: "Server build timestamp",
     },
     {
       label: "Commit",
-      value: "__GIT_SHA__",
+      value: build.sha,
       tooltip: "Current commit (short SHA)",
     },
     {
-      label: "Perf Snapshot",
-      value: "__PERF_SCORE__",
-      tooltip: "Recent lab run / score",
+      label: "Projects",
+      value: String(portfolio.total),
+      tooltip: "Projects in the portfolio",
     },
     {
-      label: "Routes a11y",
-      value: "8/8",
-      tooltip: "Routes checked for WCAG AA",
+      label: "Public Repositories",
+      value: String(portfolio.publicGitHubRepos),
+      tooltip: "Projects with public source code",
     },
   ],
   milestones: [
+    {
+      date: "2026-12-13",
+      title: "Twin Eclipse",
+      details: [
+        "Added the eclipse brightness slider to desktop and mobile headers.",
+        "Brought the Twin Eclipse design to the homepage and Ozzy chat.",
+      ],
+    },
     {
       date: "2026-02-03",
       title: "Elon AI Case Study + Resume Refresh",
@@ -358,7 +356,7 @@ export const statusData: StatusData = {
         "Give me a 60-second pitch for a Cloud/AI Solution Engineer role.",
         "Link your best 3 projects for enterprise AI + full-stack outcomes.",
         "Pin Ozzy on desktop and narrate the Projects page while I skim.",
-        "Show work authorization summary and provide the one-pager resume.",
+        "Summarize work authorization and link the two-page resume.",
       ],
     },
     {
@@ -388,7 +386,7 @@ export const statusData: StatusData = {
       details: [
         "Automatic content margin + hydration-safe layout adjustments",
         "Local persistence remembers pin + width per device",
-        "Keyboard shortcut Cmd/Ctrl + Shift + N opens a fresh pinned chat",
+        "Use Cmd/Ctrl + Shift + N to start a new conversation",
       ],
       link: {
         label: "See pinning guidance",

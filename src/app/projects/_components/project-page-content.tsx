@@ -12,7 +12,7 @@ interface ProjectPageContentProps {
 
 export function ProjectPageContent({ project }: ProjectPageContentProps) {
   return (
-    <main className="min-h-screen bg-surf-0 py-20">
+    <article className="min-h-screen bg-surf-0 py-20">
       <div className="max-w-4xl mx-auto px-4 md:px-8">
         <Link
           href="/projects"
@@ -161,6 +161,6 @@ export function ProjectPageContent({ project }: ProjectPageContentProps) {
           </div>
         )}
       </div>
-    </main>
+    </article>
   );
 }

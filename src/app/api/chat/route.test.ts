@@ -1,11 +1,14 @@
 import type { UIMessage } from "ai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const threadId = "thread-00000000-0000-4000-8000-000000000001";
 const loadSTMMock = vi.fn();
 const routeMock = vi.fn();
 const saveSTMMock = vi.fn();
 const saveLTMMock = vi.fn();
-let onFinishCallback: (({ messages }: { messages: UIMessage[] }) => void) | null = null;
+let onFinishCallback:
+  | (({ messages }: { messages: UIMessage[] }) => void)
+  | null = null;
 
 // Helper to create a mock MastraModelOutput stream (Mastra v1 format)
 function createMockMastraStream() {
@@ -22,10 +25,6 @@ vi.mock("@/lib/mastra/agents/coordinator", () => ({
   coordinatorAgent: {
     route: routeMock,
   },
-}));
-
-vi.mock("@/lib/memory/fact-extractor", () => ({
-  extractAndSaveFacts: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/lib/memory/redis-memory", () => {
@@ -47,10 +46,6 @@ vi.mock("@mastra/ai-sdk", () => ({
       },
     });
   }),
-}));
-
-vi.mock("@/lib/followups/generate-and-cache", () => ({
-  generateAndCacheFollowups: vi.fn().mockResolvedValue(undefined),
 }));
 
 const streamChatWithOpenAIFallback = vi.fn();
@@ -90,6 +85,7 @@ vi.mock("ai", async () => {
 
 describe("chat route", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     loadSTMMock.mockResolvedValue([]);
     routeMock.mockReset();
     routeMock.mockImplementation(async () => createMockMastraStream());
@@ -112,17 +108,28 @@ describe("chat route", () => {
         },
       ];
       loadSTMMock.mockResolvedValueOnce(messages);
-      const routeModule = await import("./route");
+      const routeModule = await import("@/app/api/chat/route");
       const response = await routeModule.GET(
-        new Request("http://localhost/api/chat?chatId=test")
+        new Request(`http://localhost/api/chat?chatId=${threadId}`)
       );
       expect(response.status).toBe(200);
       const json = await response.json();
       expect(json).toEqual({ messages });
+      expect(loadSTMMock).toHaveBeenCalledWith(threadId);
+      expect(response.headers.get("Cache-Control")).toContain("no-store");
+    });
+
+    it("never loads a shared or legacy thread ID", async () => {
+      const { GET } = await import("@/app/api/chat/route");
+      const response = await GET(
+        new Request("http://localhost/api/chat?chatId=anonymous")
+      );
+      expect(await response.json()).toEqual({ messages: [] });
+      expect(loadSTMMock).not.toHaveBeenCalled();
     });
 
     it("validates missing chat id", async () => {
-      const routeModule = await import("./route");
+      const routeModule = await import("@/app/api/chat/route");
       const response = await routeModule.GET(
         new Request("http://localhost/api/chat")
       );
@@ -132,15 +139,99 @@ describe("chat route", () => {
 
   describe("POST", () => {
     it("rejects invalid payloads", async () => {
-      const routeModule = await import("./route");
+      const routeModule = await import("@/app/api/chat/route");
       const response = await routeModule.POST(
         new Request("http://localhost/api/chat", { method: "POST", body: "{}" })
       );
       expect(response.status).toBe(400);
     });
 
+    it.each([
+      { role: "assistant", content: "Reply" },
+      { role: "system", content: "Instructions" },
+      { role: "user", content: "   " },
+      { role: "user", parts: [{ type: "tool-call" }] },
+      {
+        role: "user",
+        parts: [
+          { type: "text", text: "a".repeat(1500) },
+          { type: "text", text: "b".repeat(501) },
+        ],
+      },
+    ])("only accepts bounded user text (%#)", async (message) => {
+      const { POST } = await import("@/app/api/chat/route");
+      const response = await POST(
+        new Request("http://localhost/api/chat", {
+          method: "POST",
+          body: JSON.stringify({
+            chatId: threadId,
+            message: { id: "1", ...message },
+          }),
+        })
+      );
+      expect(response.status).toBe(400);
+      expect(loadSTMMock).not.toHaveBeenCalled();
+      expect(routeMock).not.toHaveBeenCalled();
+    });
+
+    it.each([undefined, "", "thread-1", "anonymous"])(
+      "answers without reading or writing history for %s",
+      async (chatId) => {
+        const { POST } = await import("@/app/api/chat/route");
+        const response = await POST(
+          new Request("http://localhost/api/chat", {
+            method: "POST",
+            body: JSON.stringify({
+              chatId,
+              userId: "unverified",
+              message: {
+                id: "1",
+                role: "user",
+                content: [{ type: "text", text: "Hello" }],
+              },
+            }),
+          })
+        );
+        expect(response.status).toBe(200);
+        expect(routeMock).toHaveBeenCalledWith({
+          query: "Hello",
+          threadId: null,
+          contactIpKey: expect.stringMatching(/^ip:[a-f0-9]{64}$/),
+          history: [
+            { id: "1", role: "user", parts: [{ type: "text", text: "Hello" }] },
+          ],
+        });
+        expect(onFinishCallback).toBeTypeOf("function");
+        await onFinishCallback?.({ messages: [] });
+        expect(loadSTMMock).not.toHaveBeenCalled();
+        expect(saveSTMMock).not.toHaveBeenCalled();
+        expect(saveLTMMock).not.toHaveBeenCalled();
+      }
+    );
+
+    it("answers without overwriting an unavailable transcript", async () => {
+      const { POST } = await import("@/app/api/chat/route");
+      loadSTMMock.mockRejectedValueOnce(new Error("History unavailable"));
+      const response = await POST(
+        new Request("http://localhost/api/chat", {
+          method: "POST",
+          body: JSON.stringify({
+            chatId: threadId,
+            message: { id: "1", role: "user", content: "Hello" },
+          }),
+        })
+      );
+      expect(response.status).toBe(200);
+      expect(routeMock).toHaveBeenCalledWith(
+        expect.objectContaining({ threadId: null })
+      );
+      await onFinishCallback?.({ messages: [] });
+      expect(saveSTMMock).not.toHaveBeenCalled();
+      expect(saveLTMMock).not.toHaveBeenCalled();
+    });
+
     it("routes through coordinator and persists memory", async () => {
-      const routeModule = await import("./route");
+      const routeModule = await import("@/app/api/chat/route");
       loadSTMMock.mockResolvedValueOnce([
         {
           id: "prev",
@@ -154,7 +245,8 @@ describe("chat route", () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            chatId: "thread-1",
+            chatId: threadId,
+            userId: "unverified",
             message: { id: "1", role: "user", content: "Show projects" },
           }),
         })
@@ -163,29 +255,39 @@ describe("chat route", () => {
       expect(response.status).toBe(200);
       expect(routeMock).toHaveBeenCalledTimes(1);
       const routeArgs = routeMock.mock.calls[0][0];
-      expect(routeArgs.threadId).toBe("thread-1");
+      expect(routeArgs.threadId).toBe(threadId);
+      expect(routeArgs).not.toHaveProperty("userId");
       expect(routeArgs.history).toHaveLength(2);
 
-      // Trigger the onFinish callback that was captured during stream creation
-      if (onFinishCallback) {
-        await onFinishCallback({
-          messages: [
-            {
-              id: "2",
-              role: "assistant",
-              parts: [{ type: "text", text: "Hi" }],
-            } as UIMessage,
-          ],
-        });
-      }
+      expect(onFinishCallback).toBeTypeOf("function");
+      await onFinishCallback?.({
+        messages: [
+          ...routeArgs.history,
+          {
+            id: "2",
+            role: "assistant",
+            parts: [{ type: "text", text: "Here is my resume." }],
+          },
+        ],
+      });
 
-      expect(saveSTMMock).toHaveBeenCalledWith("thread-1", expect.any(Array));
-      expect(saveLTMMock).toHaveBeenCalledWith("thread-1", expect.any(Array));
+      const transcript = saveSTMMock.mock.calls[0][1] as UIMessage[];
+      expect(transcript).toHaveLength(3);
+      expect(saveSTMMock).toHaveBeenCalledWith(threadId, transcript);
+      expect(saveLTMMock).toHaveBeenCalledWith(threadId, transcript.slice(-2));
+      const reply = transcript.at(-1);
+      const { extractNavigationLinks } =
+        await import("@/lib/chat/message-utils");
+      expect(extractNavigationLinks(reply)).toContainEqual(
+        expect.objectContaining({
+          href: "/assets/Omer_Akben_Resume.pdf",
+        })
+      );
       expect(streamChatWithOpenAIFallback).not.toHaveBeenCalled();
     });
 
     it("falls back to OpenAI when the Mastra coordinator throws", async () => {
-      const routeModule = await import("./route");
+      const routeModule = await import("@/app/api/chat/route");
       routeMock.mockRejectedValueOnce(new Error("Memory is not initialized"));
 
       const response = await routeModule.POST(

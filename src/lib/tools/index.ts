@@ -1,7 +1,8 @@
 import { createTool as createMastraTool } from '@mastra/core/tools';
-import type { Tool as AiTool, ToolCallOptions } from "ai";
+import type { Tool as AiTool } from "ai";
 import type { ZodTypeAny } from "zod";
 
+import { collectContactTool as contactAgentTool } from "@/lib/mastra/tools";
 import { collectContact } from "@/lib/tools/implementations/collect-contact";
 import { downloadCertificate } from "@/lib/tools/implementations/download-certificate";
 import { downloadResume } from "@/lib/tools/implementations/download-resume";
@@ -22,13 +23,13 @@ import { triggerWorkflow } from "@/lib/tools/implementations/trigger-workflow";
  * Type Safety Assumptions:
  * - Input/Output types match the Zod schemas provided in the AI tool
  * - Context from Mastra matches Input type after validation
- * - Options from Mastra match ToolCallOptions structure
+ * - Options from Mastra match ToolExecutionOptions structure
  *
  * @throws Error if tool doesn't implement execute() or schemas are invalid
  */
 const adaptAiToolToMastra = <Input, Output>(
   id: string,
-  aiTool: AiTool<Input, Output>
+  aiTool: AiTool<Input, Output, Record<string, unknown>>
 ) => {
   if (!aiTool.execute) {
     throw new Error(`AI tool ${id} does not implement execute()`);
@@ -48,13 +49,17 @@ const adaptAiToolToMastra = <Input, Output>(
 
   return createMastraTool({
     id,
-    description: aiTool.description ?? "",
+    description: typeof aiTool.description === "string" ? aiTool.description : id,
     // Runtime validation ensures these are valid Zod schemas
     inputSchema: aiTool.inputSchema as unknown as ZodTypeAny,
     outputSchema: aiTool.outputSchema as unknown as ZodTypeAny,
     // Mastra v1 signature: execute(inputData, context)
     execute: async (inputData) =>
-      aiTool.execute!(inputData as Input, {} as ToolCallOptions),
+      aiTool.execute!(inputData as Input, {
+        toolCallId: id,
+        messages: [],
+        context: {},
+      }),
   });
 };
 
@@ -121,16 +126,7 @@ export const mastraToolRegistry = {
   ),
   open_project: adaptAiToolToMastra("open_project", aiToolRegistry.open_project),
   get_contact: adaptAiToolToMastra("get_contact", aiToolRegistry.get_contact),
-  ...(process.env.ENABLE_CONTACT_COLLECTION === "true" &&
-  "collect_contact" in aiToolRegistry &&
-  aiToolRegistry.collect_contact
-    ? {
-        collect_contact: adaptAiToolToMastra(
-          "collect_contact",
-          aiToolRegistry.collect_contact
-        ),
-      }
-    : {}),
+  ...(aiToolRegistry.collect_contact ? { collect_contact: contactAgentTool } : {}),
 } as const;
 
 export const provideNavigationLinksTool =

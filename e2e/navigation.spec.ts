@@ -1,30 +1,21 @@
-import { expect, test } from "@/test-utils/playwright-chat";
+import { expect, test, visitHydrated } from "@/test-utils/playwright-chat";
 
-test.skip("navigate core routes", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("header")).toBeVisible();
+test("desktop navigation reaches an Elon case study, recruiter downloads and contact", async ({ page }) => {
+  await visitHydrated(page);
+  const nav = page.getByRole("banner").getByRole("navigation");
+  const main = page.getByRole("main");
 
-  await page
-    .getByRole("link", { name: /projects/i })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/projects/);
+  await nav.getByRole("link", { name: /^Projects$/i }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await main.getByRole("link", { name: "Elon AI", exact: true }).click();
+  await expect(page).toHaveURL(/\/projects\/elon-ai$/);
+  await expect(main.getByRole("heading", { level: 1, name: /Elon AI/i })).toBeVisible();
 
-  const firstCard = page.locator("a[href^='/projects/']").first();
-  if (await firstCard.count()) {
-    await firstCard.click();
-    await expect(page.locator("main h1")).toBeVisible();
-  }
+  await nav.getByRole("link", { name: /^Recruiters$/i }).click();
+  await expect(page).toHaveURL(/\/recruiter$/);
+  await expect(main.getByRole("link", { name: "Download Resume", exact: true }).first()).toBeVisible();
 
-  await page
-    .getByRole("link", { name: /recruiter/i })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/recruiter/);
-
-  await page
-    .getByRole("link", { name: /contact/i })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/contact/);
+  await nav.getByRole("link", { name: /^Contact$/i }).click();
+  await expect(page).toHaveURL(/\/contact$/);
+  await expect(main.getByRole("heading", { level: 1, name: /Let's Connect/i })).toBeVisible();
 });

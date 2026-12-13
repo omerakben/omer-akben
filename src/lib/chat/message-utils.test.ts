@@ -148,3 +148,39 @@ describe("isToolNarrationText", () => {
     ).toBe(true);
   });
 });
+
+describe("résumé tool links", () => {
+  const path = "/assets/Omer_Akben_Resume.pdf";
+  const tool = {
+    type: "dynamic-tool",
+    toolCallId: "download",
+    toolName: "download_resume",
+    state: "output-available",
+    input: { format: "resume" },
+    output: { success: true, data: { url: path } },
+  } as const;
+  const message = (parts: UIMessage["parts"]): UIMessage => ({
+    id: "resume", role: "assistant", parts,
+  });
+
+  it("exposes a single current PDF when both tools supply a link", () => {
+    const nav = {
+      ...tool,
+      toolName: "provide_navigation_links",
+      output: { success: true, data: { links: [
+        { label: "Résumé", type: "internal", href: "https://omerakben.com" + path },
+      ] } },
+    };
+    const links = extractNavigationLinks(message([tool, nav]));
+    expect(links.map(({ href }) => href)).toEqual([path]);
+  });
+
+  it("avoids duplicating a Markdown download or showing a failed result", () => {
+    expect(extractNavigationLinks(message([tool, {
+      type: "text", text: "[Download PDF](" + path + ")",
+    }]))).toEqual([]);
+    expect(extractNavigationLinks(message([{
+      ...tool, output: { success: false, data: { url: path } },
+    }]))).toEqual([]);
+  });
+});

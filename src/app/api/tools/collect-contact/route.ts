@@ -1,6 +1,10 @@
-import { collectContact } from "@/lib/tools/implementations/collect-contact";
+import { requestIpKey } from "@/lib/request-quota";
+import {
+  collectContact,
+  CONTACT_LIMIT_MESSAGE,
+} from "@/lib/tools/implementations/collect-contact";
 import { NextResponse } from "next/server";
-import type { ToolCallOptions } from "ai";
+import { collectContactInputSchema } from "@/lib/tools/zod-schemas";
 
 /**
  * Collect Contact API Route
@@ -13,7 +17,7 @@ import type { ToolCallOptions } from "ai";
  *
  * Features:
  * - Email validation (format + disposable domain detection)
- * - Rate limiting (1 per email/IP per 24h via Redis)
+ * - 5 per IP and recipient, 50 automated sends total in 24 hours
  * - Redis persistence (7-day TTL with PII redaction)
  * - Zoom link email delivery via Resend
  */
@@ -30,31 +34,41 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = await req.json();
+    const parsed = collectContactInputSchema.safeParse(
+      await req.json().catch(() => null)
+    );
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, error: "Invalid contact details" },
+        { status: 400 }
+      );
+    }
 
-    // Execute the collect_contact tool
-    // Note: Empty toolCallId so rate limiting falls back to email-based keys
-    const result = await collectContact.execute!(body, {
+    const result = await collectContact.execute!(parsed.data, {
       messages: [],
-      toolCallId: "",
-    } as ToolCallOptions);
+      toolCallId: "contact-request",
+      context: { contactIpKey: requestIpKey(req.headers) },
+    });
 
     // Check if result has success property and handle accordingly
     if (typeof result === "object" && result !== null && "success" in result) {
       const response = result as { success: boolean; error?: string };
       if (!response.success) {
-        return NextResponse.json(result, { status: 400 });
+        const status = response.error === CONTACT_LIMIT_MESSAGE ? 429 : 400;
+        return NextResponse.json(result, { status });
       }
     }
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error("[collect-contact] Error:", error);
+    console.error(
+      "[collect-contact] Request failed",
+      error instanceof Error ? error.name : "Unknown"
+    );
     return NextResponse.json(
       {
         success: false,
-        error:
-          error instanceof Error ? error.message : "Contact collection failed",
+        error: "Contact collection failed",
       },
       { status: 500 }
     );

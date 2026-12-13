@@ -1,3 +1,4 @@
+import { requestIpKey } from "@/lib/request-quota";
 import { contactFormRateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
@@ -36,11 +37,7 @@ export async function POST(req: NextRequest) {
   try {
     // Check rate limit
     if (contactFormRateLimit) {
-      const ip =
-        req.headers.get("x-forwarded-for") ||
-        req.headers.get("x-real-ip") ||
-        "anonymous";
-      const result = await contactFormRateLimit.limit(ip);
+      const result = await contactFormRateLimit.limit(requestIpKey(req.headers));
 
       if (!result.success) {
         return NextResponse.json(
@@ -87,7 +84,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (error) {
-      console.error("Resend Error:", error);
+      console.error("Resend Error:", error.name);
       return NextResponse.json(
         {
           success: false,
@@ -115,7 +112,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Handle unexpected errors
-    console.error("Contact API Error:", error);
+    console.error("Contact API Error:", error instanceof Error ? error.name : "Unknown");
     return NextResponse.json(
       {
         success: false,

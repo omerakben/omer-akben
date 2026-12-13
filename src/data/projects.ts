@@ -15,6 +15,7 @@ export interface Project {
   displayOrder?: number;
   demoUrl?: string;
   githubUrl?: string;
+  documentationUrl?: string;
   startDate?: string;
   endDate?: string;
   status?: "completed" | "in-progress" | "planned";
@@ -50,7 +51,6 @@ export const projects: Project[] = [
     category: "tools",
     featured: false,
     displayOrder: 5,
-    demoUrl: "https://deadline-demo.vercel.app",
     githubUrl: "https://github.com/omerakben/deadline",
     startDate: "September 2024",
     endDate: "October 2024",
@@ -83,8 +83,8 @@ export const projects: Project[] = [
     category: "tools",
     featured: true,
     displayOrder: 4,
-    demoUrl: "https://tuel.vercel.app",
     githubUrl: "https://github.com/omerakben/tuel",
+    documentationUrl: "https://github.com/omerakben/tuel/tree/main/docs",
     status: "in-progress",
     startDate: "December 2024",
     endDate: "Ongoing (v2.0.0 June 2025)",
@@ -153,7 +153,7 @@ export const projects: Project[] = [
     description:
       `Live TUEL AI deployment at Elon University: ${formatElonAcademicProofLine()} (Spring 2026). FERPA-compliant and citation-grounded, with faculty-controlled course assistants.`,
     longDescription:
-      `Elon AI is the live TUEL AI deployment for Elon University, built as a B2B educational technology platform with 16+ interactive learning tools (flashcards, quizzes, concept maps, Hume AI voice chat) and a 7-layer prompt system with citations. It supports multi-model routing (OpenAI, Claude, Grok, Gemini) and a production RAG pipeline using Upstash Vector + pgvector. The platform includes Microsoft Entra ID SSO, role-based access control, faculty controls for AI behavior, 35+ audit action types, and evaluation with RAGAS. Public proof: ${formatElonAcademicProofLine()} (Spring 2026)—outcomes attributed to FERPA-compliant, citation-grounded AI that faculty trust and students embrace. Live at https://elon-ai.app — public demo assistants and chatbot builder at https://tuel.ai.`,
+      `Elon AI is the live TUEL AI deployment for Elon University, built as a B2B educational technology platform with 16+ interactive learning tools (flashcards, quizzes, concept maps, Hume AI voice chat) and a 7-layer prompt system with citations. It supports multi-model routing (OpenAI, Claude, Grok, Gemini) and a production RAG pipeline using Upstash Vector + pgvector. The platform includes Microsoft Entra ID SSO, role-based access control, faculty controls for AI behavior, 35+ audit action types, and evaluation with RAGAS. Public proof: ${formatElonAcademicProofLine()} (Spring 2026). Live at https://elon-ai.app — public demo assistants and chatbot builder at https://tuel.ai.`,
     image: "/elon_ai_img/elon_ai_img.png",
     technologies: [
       "Next.js 15",

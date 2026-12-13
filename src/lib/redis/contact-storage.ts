@@ -16,7 +16,6 @@ export interface ContactData {
   notes?: string;
   preferredTime?: string;
   collectedAt: string;
-  ip: string;
 }
 
 /**
@@ -24,25 +23,12 @@ export interface ContactData {
  */
 export async function saveContactToRedis(contact: ContactData): Promise<void> {
   if (!redis) {
-    console.warn("[Redis] Contact storage unavailable in development mode");
-    return;
+    throw new Error("Contact storage unavailable");
   }
 
-  try {
-    const key = `contact:${contact.email}`;
-    const ttl = 7 * 24 * 60 * 60; // 7 days in seconds
-
-    await redis.setex(key, ttl, JSON.stringify(contact));
-
-    // Also add to a sorted set for tracking (optional, for analytics)
-    await redis.zadd("contacts:timeline", {
-      score: Date.now(),
-      member: contact.email,
-    });
-  } catch (error) {
-    console.error("[Redis] Failed to save contact:", error);
-    throw error;
-  }
+  const key = `contact:${contact.email}`;
+  // Keep the recipient only in the expiring record, never in an unbounded index.
+  await redis.setex(key, 7 * 24 * 60 * 60, JSON.stringify(contact));
 }
 
 /**
@@ -57,15 +43,15 @@ export async function getContactFromRedis(
 
   try {
     const key = `contact:${email}`;
-    const data = await redis.get<string>(key);
+    const data = await redis.get<ContactData | string>(key);
 
     if (!data) {
       return null;
     }
 
-    return JSON.parse(data) as ContactData;
-  } catch (error) {
-    console.error("[Redis] Failed to retrieve contact:", error);
+    return typeof data === "string" ? JSON.parse(data) as ContactData : data;
+  } catch {
+    console.error("[Redis] Failed to retrieve contact");
     return null;
   }
 }
@@ -82,8 +68,8 @@ export async function hasCollectedContact(email: string): Promise<boolean> {
     const key = `contact:${email}`;
     const exists = await redis.exists(key);
     return exists === 1;
-  } catch (error) {
-    console.error("[Redis] Failed to check contact existence:", error);
+  } catch {
+    console.error("[Redis] Failed to check contact existence");
     return false;
   }
 }

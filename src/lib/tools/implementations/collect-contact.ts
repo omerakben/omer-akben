@@ -1,4 +1,4 @@
-import { tool, type ToolCallOptions } from "ai";
+import { tool } from "ai";
 
 import {
   CollectContactInput,
@@ -10,7 +10,8 @@ import {
 } from "@/lib/tools/zod-schemas";
 import { validateContactEmail } from "@/lib/email/validation";
 import { logError } from "@/lib/log";
-import { checkContactRateLimit } from "@/lib/rate-limit";
+import { checkContactRateLimit, reserveContactEmail } from "@/lib/rate-limit";
+import { recipientKey } from "@/lib/request-quota";
 import { saveContactToRedis } from "@/lib/redis/contact-storage";
 
 // Dynamic import for email functionality (optional dependency)
@@ -22,9 +23,8 @@ const sendZoomLinkEmail = async (params: {
   conversationNotes?: string;
 }): Promise<{ success: boolean; messageId?: string } | undefined> => {
   try {
-    const { sendZoomLinkEmail: emailFn } = await import(
-      "@/lib/email/send-zoom-link"
-    );
+    const { sendZoomLinkEmail: emailFn } =
+      await import("@/lib/email/send-zoom-link");
     return await emailFn(params);
   } catch (error) {
     // Email dependencies not installed - graceful degradation
@@ -33,33 +33,44 @@ const sendZoomLinkEmail = async (params: {
   }
 };
 
-const resolveRateLimitKey = (
-  input: CollectContactInput,
-  options?: ToolCallOptions
-) => options?.toolCallId ?? `email:${input.email.toLowerCase()}`;
+export const CONTACT_LIMIT_MESSAGE =
+  "Contact collection limit reached. Please try again tomorrow.";
 
 export const collectContact = tool<
   CollectContactInput,
-  CollectContactResponse
+  CollectContactResponse,
+  Record<string, unknown>
 >({
   description:
-    "Collect visitor contact information (name, email, company, purpose) and automatically send a professional email via Resend with Omer's Zoom link. Validates email addresses, rate limits (5 per email/IP per 24h), and persists data securely to Redis.",
+    "Collect contact information and email Omer's Zoom link only with explicit consent and a visitor-supplied address. Confirm sending only when data.emailSent is true.",
   inputSchema: collectContactInputSchema,
   outputSchema: collectContactResponseSchema,
-  execute: async (input, options?) => {
+  execute: async (input, { context }) => {
     const emailValidation = validateContactEmail(input.email);
     if (!emailValidation.valid) {
-      return createErrorResponse(emailValidation.error ?? "Invalid email format");
-    }
-
-    const rateLimitKey = resolveRateLimitKey(input, options);
-    const allowed = await checkContactRateLimit(rateLimitKey);
-    if (!allowed) {
       return createErrorResponse(
-        "Contact collection limit reached. Please try again tomorrow."
+        emailValidation.error ?? "Invalid email format"
       );
     }
 
+    // Only the server supplies this key. Never accept it from tool arguments.
+    const ipKey = context.contactIpKey;
+    if (typeof ipKey !== "string" || !/^ip:[a-f0-9]{64}$/.test(ipKey)) {
+      return createErrorResponse("Contact collection unavailable. Please use /contact.");
+    }
+    try {
+      if (
+        !(await checkContactRateLimit(ipKey)) ||
+        !(await checkContactRateLimit(recipientKey(input.email))) ||
+        !(await reserveContactEmail())
+      ) {
+        return createErrorResponse(CONTACT_LIMIT_MESSAGE);
+      }
+    } catch {
+      return createErrorResponse("Contact collection unavailable. Please use /contact.");
+    }
+
+    let saved = false;
     try {
       await saveContactToRedis({
         name: input.name,
@@ -69,10 +80,10 @@ export const collectContact = tool<
         notes: input.notes,
         preferredTime: input.preferredTime,
         collectedAt: new Date().toISOString(),
-        ip: rateLimitKey,
       });
-    } catch (error) {
-      logError("tools.collect-contact.storage", error);
+      saved = true;
+    } catch {
+      console.error("[Contact] Could not save meeting request");
     }
 
     let emailResult: Awaited<ReturnType<typeof sendZoomLinkEmail>> | undefined;
@@ -90,9 +101,14 @@ export const collectContact = tool<
 
     const zoomLink = process.env.OMER_ZOOM_LINK;
     const emailSent = emailResult?.success ?? false;
+    if (!saved && !emailSent) {
+      return createErrorResponse(
+        "I couldn’t save your request or send the link. Please use the contact page."
+      );
+    }
     const message = emailSent
       ? `Perfect! I've sent Omer's Zoom link to ${input.email}. Check your inbox!`
-      : "Contact saved! I will have Omer reach out to you shortly.";
+      : "Your contact details were saved, but I couldn’t send the email. Please use the contact page to reach Omer.";
 
     return createSuccessResponse({
       success: true,

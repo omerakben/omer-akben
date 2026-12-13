@@ -1,3 +1,4 @@
+import { RESUME } from "@/lib/constants";
 import type { UIMessage } from "ai";
 
 type MessagePart = NonNullable<UIMessage["parts"]>[number];
@@ -157,6 +158,12 @@ function readLinksFromResult(
   return data.links.filter(isNavigationLink);
 }
 
+export function isResumeLink(href: string | undefined): boolean {
+  return href === RESUME.path ||
+    href === "https://omerakben.com" + RESUME.path ||
+    href === "https://www.omerakben.com" + RESUME.path;
+}
+
 export function extractNavigationLinks(
   message: UIMessage | null | undefined
 ): NavigationLink[] {
@@ -168,6 +175,23 @@ export function extractNavigationLinks(
 
   for (const part of message.parts) {
     if (!isRecord(part) || typeof part.type !== "string") {
+      continue;
+    }
+
+    if (
+      part.type === "tool-download_resume" ||
+      (part.type === "dynamic-tool" && part.toolName === "download_resume")
+    ) {
+      const result = part.output;
+      if (isRecord(result) && result.success === true &&
+          isRecord(result.data) && result.data.url === RESUME.path) {
+        collected.push({
+          label: "Download résumé (PDF)",
+          href: RESUME.path,
+          type: "internal",
+          icon: "file-text",
+        });
+      }
       continue;
     }
 
@@ -205,7 +229,12 @@ export function extractNavigationLinks(
 
   const uniqueByHref = new Map<string, NavigationLink>();
   for (const link of collected) {
-    if (!uniqueByHref.has(link.href)) {
+    if (isResumeLink(link.href)) {
+      const text = getMessageText(message);
+      const inline = Array.from(text.matchAll(/\]\(([^)]+)\)/g))
+        .some((match) => isResumeLink(match[1]));
+      if (!inline) uniqueByHref.set(RESUME.path, { ...link, href: RESUME.path });
+    } else if (!uniqueByHref.has(link.href)) {
       uniqueByHref.set(link.href, link);
     }
   }

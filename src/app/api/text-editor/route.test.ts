@@ -38,10 +38,29 @@ describe("POST /api/text-editor", () => {
 
     const response = await POST(request({ text: "Hello", operation: "shorten" }));
 
+    expect(limit).toHaveBeenCalledWith(expect.stringMatching(/^ip:[a-f0-9]{64}$/));
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({
       success: false,
       error: "Text editing is temporarily unavailable.",
+    });
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed JSON before calling an editor", async () => {
+    vi.stubEnv("XAI_API_KEY", "placeholder");
+    const { POST } = await import("@/app/api/text-editor/route");
+    const response = await POST(
+      new NextRequest("http://localhost/api/text-editor", {
+        method: "POST",
+        body: '{"text":"private draft"',
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      success: false,
+      error: "Invalid JSON body",
     });
     expect(generate).not.toHaveBeenCalled();
   });
@@ -81,6 +100,7 @@ describe("POST /api/text-editor", () => {
     expect(response.status).toBe(200);
     expect(generate).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       model: primary, maxOutputTokens: 1000, maxRetries: 0,
+      providerOptions: { xai: { store: false }, openai: { store: false } },
     }));
   });
 

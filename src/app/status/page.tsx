@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { FeatureSpotlights } from "@/components/status/FeatureSpotlights";
 import { HowToUse } from "@/components/status/HowToUse";
@@ -13,7 +13,7 @@ import { Roadmap } from "@/components/status/Roadmap";
 import { StatusHero } from "@/components/status/StatusHero";
 import { statusData, type Persona } from "@/data/status";
 import { posthog } from "@/lib/analytics/posthog-client";
-import { enrichMetrics } from "@/lib/status/metrics";
+import { useChatSidebar } from "@/lib/chat-sidebar-context";
 
 const personas = [
   { id: "recruiters" as Persona, label: "Recruiters" },
@@ -36,25 +36,7 @@ const quickLinks = [
 
 export default function StatusPage() {
   const [activePersona, setActivePersona] = useState<Persona>("recruiters");
-  const [metrics, setMetrics] = useState(statusData.metrics);
-
-  useEffect(() => {
-    let mounted = true;
-    enrichMetrics(statusData.metrics)
-      .then((enriched) => {
-        if (mounted) {
-          setMetrics(enriched);
-        }
-      })
-      .catch((error) => {
-        console.error("[StatusPage] Failed to enrich metrics:", error);
-        // Keep using placeholder values from statusData.metrics on error
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const { openSidebar } = useChatSidebar();
 
   const handlePersonaChange = (persona: Persona) => {
     setActivePersona(persona);
@@ -63,11 +45,7 @@ export default function StatusPage() {
 
   return (
     <div className="min-h-screen bg-surf-0" data-testid="status-page">
-      <StatusHero
-        title={statusData.hero.title}
-        subtitle={statusData.hero.subtitle}
-        ctas={statusData.hero.ctas}
-      />
+      <StatusHero {...statusData.hero} onOpenChat={openSidebar} />
 
       <div className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-12 sm:px-6">
         <nav
@@ -149,10 +127,10 @@ export default function StatusPage() {
             >
               Live Metrics
             </h2>
-            <p className="text-sm text-text-3">Git SHA + performance snapshot</p>
+            <p className="text-sm text-text-3">Build and project details</p>
           </div>
           <div className="mt-6">
-            <MetricsRow items={metrics} />
+            <MetricsRow items={statusData.metrics} />
           </div>
         </section>
 
@@ -168,7 +146,7 @@ export default function StatusPage() {
             What is Live Today
           </h2>
           <p className="mt-2 text-sm text-text-3">
-            Each capability is backed by tests, telemetry, and accessible UI.
+            Explore the portfolio and the tools behind Ozzy.
           </p>
           <div className="mt-6">
             <CapabilityGrid items={statusData.capabilities} />

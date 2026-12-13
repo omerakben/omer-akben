@@ -13,7 +13,8 @@ import { searchProjectsLexical } from "@/lib/tools/implementations/search-projec
 
 export const searchProjectsSemantic = tool<
   SearchProjectsSemanticInput,
-  SearchProjectsSemanticResponse
+  SearchProjectsSemanticResponse,
+  Record<string, unknown>
 >({
   description:
     "Search portfolio projects using vector similarity for natural language queries.",

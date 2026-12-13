@@ -4,6 +4,7 @@ import { AnimatedBlobContainer } from "@/components/animated-blob-container";
 import {
   extractCollectContactMessage,
   extractNavigationLinks,
+  isResumeLink,
 } from "@/lib/chat/message-utils";
 import type { FollowupSuggestionType } from "@/lib/schemas/followup-schema";
 import type { UIMessage } from "ai";
@@ -21,7 +22,8 @@ import { useRouter } from "next/navigation";
 import { memo } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { FollowupChips } from "./FollowupChips";
+import { FollowupChips } from "@/components/chat/FollowupChips";
+import { RESUME } from "@/lib/constants";
 
 function navigationFingerprint(message: UIMessage): string {
   return extractNavigationLinks(message)
@@ -99,6 +101,13 @@ export const ChatMessage = memo(
               remarkPlugins={[remarkGfm]}
               components={{
                 a: ({ href, children }) => {
+                  if (isResumeLink(href)) {
+                    return (
+                      <a href={RESUME.path} download={RESUME.downloadName} className="font-medium underline">
+                        {children}
+                      </a>
+                    );
+                  }
                   // Detect internal vs external links securely
                   const INTERNAL_HOSTNAMES = [
                     "omerakben.com",
@@ -211,6 +220,19 @@ export const ChatMessage = memo(
             {message.role === "assistant" && navigationLinks.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">
                 {navigationLinks.map((link, linkIndex) => {
+                  if (isResumeLink(link.href)) {
+                    return (
+                      <a
+                        key={RESUME.path}
+                        href={RESUME.path}
+                        download={RESUME.downloadName}
+                        className="inline-flex items-center gap-2 border border-border-line bg-surf-2 px-3 py-2 text-sm font-medium text-text-1 underline hover:text-brand-primary"
+                      >
+                        <FileText aria-hidden="true" className="size-4" />
+                        Download résumé (PDF)
+                      </a>
+                    );
+                  }
                   const Icon = getIconComponent(link.icon);
                   const isExternal = link.type === "external";
 

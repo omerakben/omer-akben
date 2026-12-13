@@ -47,8 +47,8 @@ export function AppFooter() {
 
   return (
     <footer className="border-t-2 border-border-line bg-surf-0">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="mx-auto max-w-[84rem] px-4 @min-[40rem]/shell:px-6 @5xl/shell:px-8 py-12">
+        <div className="grid grid-cols-1 @3xl/shell:grid-cols-3 gap-8">
           {/* About Section */}
           <div>
             <h2 className="mb-4 inline-block bg-synth-volt px-2 py-0.5 font-mono text-sm font-bold tracking-wider text-synth-volt-fg">
@@ -82,12 +82,12 @@ export function AppFooter() {
             <h3 className="mb-4 font-mono text-xs font-bold uppercase tracking-wider text-text-1">
               Navigation
             </h3>
-            <ul className="md:space-y-2">
+            <ul className="@3xl/shell:space-y-2">
               {footerLinks.navigation.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="inline-flex min-h-11 items-center text-sm text-text-2 transition-colors hover:text-text-1 md:min-h-0"
+                    className="inline-flex min-h-11 items-center text-sm text-text-2 transition-colors hover:text-text-1 @3xl/shell:min-h-0"
                   >
                     {link.label}
                   </Link>
@@ -101,12 +101,12 @@ export function AppFooter() {
             <h3 className="mb-4 font-mono text-xs font-bold uppercase tracking-wider text-text-1">
               Resources
             </h3>
-            <ul className="md:space-y-2">
+            <ul className="@3xl/shell:space-y-2">
               {footerLinks.resources.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="inline-flex min-h-11 items-center text-sm text-text-2 transition-colors hover:text-text-1 md:min-h-0"
+                    className="inline-flex min-h-11 items-center text-sm text-text-2 transition-colors hover:text-text-1 @3xl/shell:min-h-0"
                   >
                     {link.label}
                   </Link>
@@ -118,7 +118,7 @@ export function AppFooter() {
 
         {/* Bottom Bar */}
         <div className="mt-12 border-t-2 border-border-line pt-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="flex flex-col @3xl/shell:flex-row justify-between items-center gap-4">
             <p className="font-mono text-xs text-text-3">
               © {currentYear} Omer Akben. All rights reserved.
             </p>

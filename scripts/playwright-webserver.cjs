@@ -1,8 +1,8 @@
 const { spawn } = require("node:child_process");
 
-const child = spawn("pnpm", ["run", "dev"], {
-  env: { ...process.env, PORT: "3001" },
-  shell: true,
+const port = process.env.PLAYWRIGHT_PORT || "3001";
+const child = spawn("pnpm", ["exec", "next", "dev", "--turbopack", "-H", "127.0.0.1", "-p", port], {
+  env: { ...process.env, PORT: port },
   stdio: ["inherit", "pipe", "pipe"],
 });
 

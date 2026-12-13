@@ -238,9 +238,5 @@ ${formatProjectList(elonProjects, true)}
 - Professional IP acknowledgment is included on Elon project pages where applicable
 - Detailed case studies available with screenshots
 
-**When discussing any Elon project:**
-- Mention it's part of Elon's AI initiative
-- Reference the other ${elonProjects.length - 1} related projects
-- Explain private repo status (institutional purposes)
-- Offer to show detailed case studies`;
+When asked for source, explain the institutional repositories are private and link the relevant case study.`;
 }

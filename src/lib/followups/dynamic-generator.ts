@@ -109,7 +109,7 @@ You can suggest follow-ups with these actions:
 - list_projects: List projects with optional category filter
 - search_projects: Semantic search for projects (requires query string)
 - provide_nav: Show navigation options
-- collect_contact: Collect contact info and send Zoom link
+- For contact requests, suggest opening /contact. Never offer email delivery.
 - none: Pure conversational question (no side effect)
 
 ## Valid Project Slugs
@@ -132,7 +132,7 @@ Return ONLY valid JSON matching this exact structure:
     {
       "label": "Imperative statement expressing user intent (10-60 chars)",
       "intent": "clarify" | "qualify" | "cta" | "route" | "explore",
-      "action": "download_resume" | "open_project" | "list_projects" | "search_projects" | "provide_nav" | "collect_contact" | "none",
+      "action": "download_resume" | "open_project" | "list_projects" | "search_projects" | "provide_nav" | "none",
       "args": { "slug": "optional", "format": "resume" (only valid value), "query": "optional" }
     }
   ],

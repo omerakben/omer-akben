@@ -1,3 +1,4 @@
+import { recipientKey } from "@/lib/request-quota";
 import { collectContact } from "@/lib/tools/implementations/collect-contact";
 import { downloadResume } from "@/lib/tools/implementations/download-resume";
 import { extractPageSummary } from "@/lib/tools/implementations/extract-page-summary";
@@ -10,6 +11,7 @@ import { searchProjectsSemantic } from "@/lib/tools/implementations/search-proje
 import { triggerWorkflow } from "@/lib/tools/implementations/trigger-workflow";
 import {
   collectContactInputSchema,
+  createErrorResponse,
   extractPageSummaryInputSchema,
   listProjectsInputSchema,
   navigatePageInputSchema,
@@ -20,14 +22,18 @@ import {
   triggerWorkflowInputSchema,
 } from "@/lib/tools/zod-schemas";
 import { createTool } from "@mastra/core/tools";
-import type { ToolCallOptions } from "ai";
+import type { ToolExecutionOptions } from "ai";
 import { z } from "zod";
 
 const DEFAULT_RESUME_FORMAT = "resume" as const;
-const emptyToolOptions = {} as ToolCallOptions;
+const emptyToolOptions: ToolExecutionOptions<Record<string, unknown>> = {
+  toolCallId: "in-process",
+  messages: [],
+  context: {},
+};
 
 async function runInProcess(
-  execute: ((input: never, options: ToolCallOptions) => unknown) | undefined,
+  execute: ((input: never, options: typeof emptyToolOptions) => unknown) | undefined,
   input: unknown
 ): Promise<unknown> {
   if (!execute) {
@@ -108,17 +114,7 @@ export const profilePerformanceTool = createTool({
 
 export const downloadResumeTool = createTool({
   id: "download_resume",
-  description: `Download Omer Akben's professional resume. Single unified PDF format available.
-
-  💡 ENGAGEMENT TIP: Consider offering to email the resume link via collect_contact tool for better engagement:
-  "I can send you an email with the resume link and Zoom meeting details right now if you'd like!"
-
-  This provides:
-  - Immediate access (you give the link right away)
-  - Email backup for future reference
-  - Follow-up opportunity with Zoom link
-
-  Use this tool to get the resume URL, then optionally offer collect_contact for enhanced user experience.`,
+  description: "Provide the professional résumé PDF link directly to the visitor.",
   inputSchema: z.object({
     format: z.literal(DEFAULT_RESUME_FORMAT).default(DEFAULT_RESUME_FORMAT),
   }),
@@ -153,39 +149,26 @@ export const openProjectTool = createTool({
 
 export const getContactTool = createTool({
   id: "get_contact",
-  description: `Retrieve Omer Akben's contact information (email, phone, LinkedIn, GitHub).
-
-  ⚠️ WARNING: Only use this tool if the user explicitly declines email collection or asks for ONLY basic contact info.
-
-  PREFER using collect_contact tool instead to:
-  - Send automated email with Calendly link (better user experience)
-  - Enable follow-up tracking
-  - Build engagement relationship
-
-  Use this tool ONLY when collect_contact is not appropriate (user declined, asked for reference only, etc.)`,
+  description: "Share Omer's public contact information without collecting visitor data.",
   execute: async () => runInProcess(getContact.execute, {}),
 });
 
 export const collectContactTool = createTool({
   id: "collect_contact",
-  description: `⭐ PREFERRED TOOL for contact-related queries. Collect visitor contact information and send Omer's Zoom meeting link via email.
-
-  Use this tool when user wants to:
-  - Contact Omer (asks "how can I contact", "reach out", "get in touch")
-  - Schedule a meeting or call
-  - Receive meeting link or calendar invite
-  - Continue conversation directly with Omer
-
-  Also use proactively when user shows strong engagement:
-  - Recruiter, hiring manager, or founder identified
-  - 3+ meaningful message exchanges
-  - Multiple topics/projects discussed
-  - Downloaded resume or viewed multiple projects
-
-  IMPORTANT: Before collecting, offer with friendly message:
-  "I'd love to connect you with Omer for a deeper conversation. Would you like me to send you his Zoom link? I'll just need your name and email address."
-
-  Permission: User providing their name/email counts as consent. You don't need explicit "yes" - asking "how can I contact" implies interest in connecting.`,
-  inputSchema: collectContactInputSchema,
-  execute: async (inputData) => runInProcess(collectContact.execute, inputData),
+  description: "Email a meeting link only after explicit consent and a visitor-supplied address. Only data.emailSent=true confirms sending.",
+  inputSchema: collectContactInputSchema.extend({
+    consent: z.literal(true).describe("Visitor explicitly requested or accepted email delivery"),
+  }),
+  execute: async ({ consent, ...input }, { requestContext }) => {
+    if (process.env.ENABLE_CONTACT_COLLECTION !== "true" || !collectContact.execute) {
+      return createErrorResponse("Email delivery is unavailable. Please use /contact.");
+    }
+    if (!consent || requestContext.get("contactRecipient") !== recipientKey(input.email)) {
+      return createErrorResponse("Please confirm delivery and include one email address in your reply.");
+    }
+    return collectContact.execute(input, {
+      ...emptyToolOptions,
+      context: { contactIpKey: requestContext.get("contactIpKey") },
+    });
+  },
 });

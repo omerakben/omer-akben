@@ -13,7 +13,7 @@ test.describe("Skills contrast", () => {
       await page.addInitScript((brightness) => {
         localStorage.setItem("brightness-mode", brightness);
       }, mode);
-      await page.goto("http://localhost:3001/skills", {
+      await page.goto("/skills", {
         waitUntil: "networkidle",
       });
       await expect(
