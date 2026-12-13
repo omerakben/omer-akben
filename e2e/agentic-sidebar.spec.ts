@@ -1,4 +1,5 @@
 import { expect, test } from "@/test-utils/playwright-chat";
+import type { Page } from "@playwright/test";
 
 test.describe("Agentic Sidebar - Core Functionality", () => {
   test.beforeEach(async ({ page }) => {
@@ -74,6 +75,104 @@ test.describe("Agentic Sidebar - Core Functionality", () => {
 
     // Verify sidebar is closed
     await expect(sidebar).not.toBeVisible();
+  });
+});
+
+test.describe("Ozzy saved pin across viewport changes", () => {
+  const savedWidth = 520;
+  test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript((width) => {
+      localStorage.setItem("sidebar_pinned", "true");
+      localStorage.setItem("sidebar_width", String(width));
+    }, savedWidth);
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: /Open AI Ozzy chat/ })).toBeEnabled();
+  });
+
+  async function expectPreference(page: Page) {
+    expect(
+      await page.evaluate(() => [
+        localStorage.getItem("sidebar_pinned"),
+        localStorage.getItem("sidebar_width"),
+      ])
+    ).toEqual(["true", String(savedWidth)]);
+  }
+
+  async function expectReservedWidth(page: Page, width: number) {
+    // Measure the page inset independently of the browser scrollbar width.
+    await expect
+      .poll(() =>
+        page
+          .getByRole("main")
+          .evaluate(
+            (main) => document.documentElement.clientWidth - main.getBoundingClientRect().right
+          )
+      )
+      .toBe(width);
+  }
+
+  async function expectPageScroll(page: Page, locked: boolean) {
+    await expect(page.locator("body")).toHaveCSS("overflow-y", locked ? "hidden" : "visible");
+    // Wheel over the header, outside the scrollable conversation.
+    await page.mouse.move(100, 35);
+    const before = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, 180);
+    if (locked) {
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          )
+      );
+      expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    } else {
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+    }
+  }
+
+  for (const openFirst of [false, true]) {
+    const action = openFirst ? "closing the mobile overlay" : "loading on mobile";
+    test(`widening after ${action} leaves no empty sidebar space`, async ({ page }) => {
+      const dialog = page.getByRole("dialog", { name: "Chat with AI Ozzy" });
+      if (openFirst) {
+        await page.getByRole("button", { name: /Open AI Ozzy chat/ }).click();
+        await expectPageScroll(page, true);
+        await dialog.getByRole("button", { name: "Close sidebar" }).click();
+      }
+      await expect(dialog).toBeHidden();
+      await page.setViewportSize({ width: 1440, height: 844 });
+      await expectPageScroll(page, false);
+      await expect(dialog).toBeHidden();
+      await expectReservedWidth(page, 0);
+      await expectPreference(page);
+
+      await page.getByRole("button", { name: /Open AI Ozzy chat/ }).click();
+      await expect(dialog).toHaveAttribute("aria-modal", "false");
+      await expect(dialog).toHaveCSS("width", `${savedWidth}px`);
+      await expectReservedWidth(page, savedWidth);
+      await expectPageScroll(page, false);
+    });
+  }
+
+  test("an open sidebar restores its pin and scroll behavior at 1024px", async ({ page }) => {
+    const dialog = page.getByRole("dialog", { name: "Chat with AI Ozzy" });
+    await page.getByRole("button", { name: /Open AI Ozzy chat/ }).click();
+    for (const width of [390, 1024, 1023, 1024]) {
+      await page.setViewportSize({ width, height: 844 });
+      const overlay = width < 1024;
+      await expect(dialog).toHaveAttribute("aria-modal", String(overlay));
+      await expect(dialog).toHaveCSS("width", `${overlay ? width : savedWidth}px`);
+      await expectReservedWidth(page, overlay ? 0 : savedWidth);
+      await expect(
+        dialog.getByRole("button", {
+          name: overlay ? "Close sidebar" : "Unpin sidebar",
+        })
+      ).toBeVisible();
+      await expectPageScroll(page, overlay);
+      await expectPreference(page);
+    }
   });
 });
 

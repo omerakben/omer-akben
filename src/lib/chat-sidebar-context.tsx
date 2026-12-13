@@ -67,11 +67,11 @@ export function ChatSidebarProvider({
   children: React.ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  // The saved preference. Pinning only takes effect where there is room for
-  // the page beside the sidebar; on narrow screens Ozzy is always an overlay.
+  // Keep the saved pin when a mobile overlay is closed. Only a visible
+  // desktop sidebar can reserve space beside the page.
   const [pinnedPreference, setIsPinnedState] = useState(false);
   const [canPin, setCanPin] = useState(true);
-  const isPinned = pinnedPreference && canPin;
+  const isPinned = isOpen && pinnedPreference && canPin;
   const [width, setWidthState] = useState(DEFAULT_WIDTH);
   const [threadId, setThreadIdState] = useState("");
 
@@ -116,13 +116,17 @@ export function ChatSidebarProvider({
     }
   }, []);
 
-  const openSidebar = useCallback(() => {
-    setIsOpen(true);
-    // Only prevent body scroll when unpinned (pinned sidebar doesn't need this)
-    if (!isPinned) {
-      document.body.classList.add("overflow-hidden");
-    }
-  }, [isPinned]);
+  // Resizing can turn an open panel into an overlay without a button click.
+  useEffect(() => {
+    if (!isOpen || isPinned) return;
+    const { classList } = document.body;
+    if (classList.contains("overflow-hidden")) return;
+
+    classList.add("overflow-hidden");
+    return () => classList.remove("overflow-hidden");
+  }, [isOpen, isPinned]);
+
+  const openSidebar = useCallback(() => setIsOpen(true), []);
 
   // /chat redirects to /?chat=open so a shared chat link still opens Ozzy.
   const handledChatIntent = useRef(false);
@@ -134,11 +138,7 @@ export function ChatSidebarProvider({
   }, [openSidebar]);
 
   const closeSidebar = useCallback(() => {
-    // Don't close if pinned
-    if (isPinned) return;
-
-    setIsOpen(false);
-    document.body.classList.remove("overflow-hidden");
+    if (!isPinned) setIsOpen(false);
   }, [isPinned]);
 
   const toggleSidebar = useCallback(() => {
@@ -158,11 +158,7 @@ export function ChatSidebarProvider({
       console.error("[ChatSidebar] Failed to persist pinned state:", error);
     }
 
-    // If pinning, ensure sidebar is open and restore body scroll
-    if (pinned) {
-      setIsOpen(true);
-      document.body.classList.remove("overflow-hidden");
-    }
+    if (pinned) setIsOpen(true);
   }, []);
 
   const setWidth = useCallback((newWidth: number) => {

@@ -1,14 +1,45 @@
-import { act, render, screen } from "@testing-library/react";
-import { describe, it, expect, beforeEach } from "vitest";
 import {
   ChatSidebarProvider,
   useChatSidebar,
-} from "./chat-sidebar-context";
+} from "@/lib/chat-sidebar-context";
+import { act, render, renderHook, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
 
 describe("ChatSidebarProvider", () => {
   beforeEach(() => {
     // Clear localStorage before each test
     localStorage.clear();
+  });
+
+  it("locks scrolling only while the open sidebar is unpinned", () => {
+    const { result, unmount } = renderHook(useChatSidebar, {
+      wrapper: ChatSidebarProvider,
+    });
+
+    act(() => result.current.openSidebar());
+    expect(document.body).toHaveClass("overflow-hidden");
+    act(() => result.current.setPinned(true));
+    expect(document.body).not.toHaveClass("overflow-hidden");
+    act(() => result.current.setPinned(false));
+    expect(result.current.isOpen).toBe(true);
+    expect(document.body).toHaveClass("overflow-hidden");
+
+    unmount();
+    expect(document.body).not.toHaveClass("overflow-hidden");
+  });
+
+  it("preserves an existing scroll lock when chat closes", () => {
+    document.body.classList.add("overflow-hidden");
+    try {
+      const { result } = renderHook(useChatSidebar, {
+        wrapper: ChatSidebarProvider,
+      });
+      act(() => result.current.openSidebar());
+      act(() => result.current.closeSidebar());
+      expect(document.body).toHaveClass("overflow-hidden");
+    } finally {
+      document.body.classList.remove("overflow-hidden");
+    }
   });
 
   describe("Thread ID Generation", () => {
