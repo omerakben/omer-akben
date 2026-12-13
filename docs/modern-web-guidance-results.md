@@ -347,3 +347,26 @@ clear. Projects now measures 11.11 kB. The other four sizes were unchanged.
 See `work/monday/pdf-check.json`, `editor-before.log`, `editor-after.log`
 and the `*.verified.*` logs. Timing measurements above concern the first
 candidate. The follow-up did not repeat field or performance measurements.
+
+### Provider retest on December 13
+
+Five synthetic questions in one conversation on preview `6c3799b` produced
+five complete replies. All returned HTTP 200. None repeated text, showed a
+stream error or used the built-in fallback. The introduction identified Ozzy
+as the assistant. The exam average carried the weekly-user qualifier, and
+the answer about earlier work used Fannie Mae and Xsolis. The résumé tool
+and the Markdown both returned the site PDF. The example about checking a
+course document agrees with [TUEL’s explanation of source citations](https://tuel.ai/blog/source-citations-academic-integrity).
+
+The median wait for first text was 4.07 seconds, with a range of 0.74 to
+5.66 seconds. The first ten turns had a 1.97 second median. These small
+samples used different questions and include network time. They cannot
+establish a performance trend. AI Editor corrected both grammar errors
+and preserved the meeting request in 2.00 seconds (HTTP 200). No email
+was sent. The live responses did not identify which provider served them.
+
+After these requests, the review changes standardized the description of
+QA experience and made malformed JSON return 400. Local tests exercise the
+SDK with simulated primary failure and missing credentials. The live sample
+belongs to `6c3799b`. See `work/monday/retest-ai.md` for the transcript and
+`work/monday/AI-review.md` for the review.

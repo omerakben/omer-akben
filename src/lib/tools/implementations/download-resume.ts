@@ -1,5 +1,4 @@
 import { RESUME_DOWNLOAD } from "@/lib/constants";
-import { facts } from "@/data/facts";
 import { tool } from "ai";
 
 import {
@@ -16,7 +15,7 @@ export const downloadResume = tool<
   DownloadResumeResponse,
   Record<string, unknown>
 >({
-  description: `Provide Omer’s latest PDF resume, covering his AI engineering work and ${facts.professional.yearsOfExperience} years in SDET and QA automation.`,
+  description: "Provide a direct download of Omer’s current résumé in PDF format.",
   inputSchema: downloadResumeInputSchema,
   outputSchema: downloadResumeResponseSchema,
   execute: async (input) => {

@@ -460,3 +460,5 @@ export const getCurrentRole = () => facts.experience[0]; // Most recent position
 export const getSocialLinks = () => facts.social;
 
 export const getProfessionalSummary = () => facts.professional.summary;
+
+export const automationExperience = `${facts.professional.yearsOfExperience} years of SDET and QA automation experience`;

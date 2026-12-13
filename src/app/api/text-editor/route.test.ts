@@ -47,6 +47,24 @@ describe("POST /api/text-editor", () => {
     expect(generate).not.toHaveBeenCalled();
   });
 
+  it("rejects malformed JSON before calling an editor", async () => {
+    vi.stubEnv("XAI_API_KEY", "placeholder");
+    const { POST } = await import("@/app/api/text-editor/route");
+    const response = await POST(
+      new NextRequest("http://localhost/api/text-editor", {
+        method: "POST",
+        body: '{"text":"private draft"',
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      success: false,
+      error: "Invalid JSON body",
+    });
+    expect(generate).not.toHaveBeenCalled();
+  });
+
   it.each([
     { text: "", operation: "shorten" },
     { text: "Hello", operation: "custom" },

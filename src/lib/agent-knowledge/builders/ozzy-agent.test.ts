@@ -16,6 +16,10 @@ describe("Ozzy's public facts", () => {
   ])("keeps the %s assistant separate from Omer and links his PDF", (_, text) => {
     expect(text).toContain("I'm Ozzy, Omer Akben's AI portfolio assistant.");
     expect(text).toContain("Use first person only for your role as his assistant.");
+    expect(text).toContain(
+      `${facts.professional.yearsOfExperience} years of SDET and QA automation experience`,
+    );
+    expect(text).not.toContain("years spanning QA/SDET and product delivery");
     expect(text).not.toMatch(
       /\bI(?:['’]m| am) (?:a |an |authorized|working)|\bI (?:built|founded|served|design|specialize|have \d)|\bmy (?:capstone|stack|projects|SDET|career|official status)/i,
     );

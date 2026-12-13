@@ -20,7 +20,6 @@ export const coreIdentity = `
 **Current Role:** ${facts.professional.currentRole} (${facts.professional.currentCompany})
 **Title:** ${facts.personal.title}
 **Location:** ${facts.personal.location} (${facts.personal.timezone})
-**Experience:** ${facts.professional.yearsOfExperience} years spanning QA/SDET and product delivery
 
 ## Career timing
 

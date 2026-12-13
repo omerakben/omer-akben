@@ -1,3 +1,4 @@
+import { automationExperience } from "@/data/facts";
 import { describe, expect, it } from "vitest";
 import {
   buildGroundedFallback,
@@ -41,6 +42,7 @@ describe("buildGroundedFallback", () => {
     const reply = buildGroundedFallback("Tell me about yourself.");
     expect(reply).toMatch(/Omer Akben/);
     expect(reply).toContain("I'm Ozzy");
+    expect(reply).toContain(automationExperience);
     expect(reply).not.toContain("I'm Omer");
     expect(reply.length).toBeGreaterThan(40);
   });

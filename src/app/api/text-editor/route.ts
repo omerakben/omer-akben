@@ -51,7 +51,16 @@ export async function POST(
     }
 
     // Parse and validate request body
-    const body = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      return NextResponse.json(
+        { success: false, error: "Invalid JSON body" },
+        { status: 400 },
+      );
+    }
     const validatedData = textEditorRequestSchema.parse(body);
 
     const { text, operation, customPrompt } = validatedData;
