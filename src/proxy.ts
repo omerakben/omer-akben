@@ -21,32 +21,8 @@
  */
 
 import { apiRateLimit, chatRateLimit, toolsRateLimit } from "@/lib/rate-limit";
+import { requestIpKey } from "@/lib/request-quota";
 import { NextRequest, NextResponse } from "next/server";
-
-/**
- * Extracts rate limit key from request
- *
- * Uses x-forwarded-for header to identify client IP behind proxies (Vercel).
- * Falls back to "anonymous" if IP cannot be determined.
- *
- * @param request - Incoming Next.js request
- * @returns IP address or "anonymous"
- *
- * @example
- * ```ts
- * // Request with x-forwarded-for: "203.0.113.1, 198.51.100.1"
- * getRateLimitKey(request) // "203.0.113.1"
- *
- * // Request without x-forwarded-for
- * getRateLimitKey(request) // "anonymous"
- * ```
- */
-function getRateLimitKey(request: NextRequest): string {
-  // Use IP address from x-forwarded-for header or fallback to anonymous
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded ? forwarded.split(",")[0].trim() : "anonymous";
-  return ip;
-}
 
 function buildCspHeader(nonce: string, isDevelopment: boolean): string {
   return [
@@ -105,7 +81,7 @@ export async function proxy(request: NextRequest) {
 
   // Only apply rate limiting to API routes outside development
   if (request.nextUrl.pathname.startsWith("/api/") && !isDevelopment) {
-    const ip = getRateLimitKey(request);
+    const ipKey = requestIpKey(request.headers);
 
     // Select rate limiter based on route
     let rateLimit;
@@ -119,7 +95,7 @@ export async function proxy(request: NextRequest) {
 
     // Apply rate limiting if Redis is configured
     if (rateLimit) {
-      const result = await rateLimit.limit(ip);
+      const result = await rateLimit.limit(ipKey);
 
       if (!result.success) {
         return applySecurityHeaders(

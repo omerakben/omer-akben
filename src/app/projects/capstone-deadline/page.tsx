@@ -20,9 +20,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export const metadata: Metadata = createMetadata({
-  title: "DEADLINE - Developer Command Center | Omer Akben",
+  title: "DEADLINE - Developer Command Center",
   description:
-    "Production full-stack capstone project: Secure workspace management for environment variables, prompts, and documentation. Django + Next.js + Firebase + PostgreSQL. Live on Railway & Vercel. A- (92/100) UI/UX grade.",
+    "A full-stack capstone for managing environment variables, prompts, and documentation across workspaces. Built with Django, Next.js, Firebase, and PostgreSQL.",
   path: "/projects/capstone-deadline",
 });
 
@@ -108,12 +108,12 @@ export default function DeadlineCaseStudyPage() {
     {
       title: "Production-Grade Quality",
       description:
-        "64/64 backend tests passing (pytest). Zero linting errors, zero TypeScript errors. Live deployments on Railway (backend) + Vercel (frontend). Achieved A- (92/100) in Playwright visual testing.",
+        "64/64 backend tests passing (pytest). Zero linting errors, zero TypeScript errors. Achieved A- (92/100) in Playwright visual testing.",
     },
   ];
 
   return (
-    <main className="min-h-screen bg-surf-0 py-20">
+    <article className="min-h-screen bg-surf-0 py-20">
       <div className="max-w-4xl mx-auto px-4 md:px-8">
         {/* Back button */}
         <Link
@@ -234,7 +234,6 @@ export default function DeadlineCaseStudyPage() {
             height={1926}
             className="rounded-none border border-border-line w-full h-auto"
             priority={false}
-            quality={90}
             loading="lazy"
           />
           <figcaption className="text-text-3 text-sm mt-3 text-center">
@@ -329,9 +328,9 @@ export default function DeadlineCaseStudyPage() {
                    Deployment & Quality Assurance
 
 ┌─────────────────────────────────────────────────────────────────┐
-│  Production Deployments                                         │
-│  - Frontend: https://deadline-demo.vercel.app (Vercel Edge)     │
-│  - Backend: https://deadline-production.up.railway.app (Railway)│
+│  Deployment Architecture                                        │
+│  - Frontend on Vercel Edge                                      │
+│  - Backend on Railway                                           │
 │                                                                 │
 │  Testing & Quality                                              │
 │  - Backend: pytest (64/64 tests passing)                        │
@@ -483,7 +482,6 @@ export default function DeadlineCaseStudyPage() {
             height={1926}
             className="rounded-none border border-border-line w-full h-auto"
             priority={false}
-            quality={90}
             loading="lazy"
           />
           <figcaption className="text-text-3 text-sm mt-3 text-center">
@@ -817,75 +815,6 @@ export default function DeadlineCaseStudyPage() {
           </ul>
         </div>
 
-        {/* Live Deployments */}
-        <div className="bg-surf-1 border border-border-line rounded-none p-8 mb-8">
-          <h2 className="text-2xl font-bold text-text-1 mb-4">
-            Live Deployments
-          </h2>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 bg-surf-2 border border-border-line rounded-lg">
-              <div>
-                <h3 className="text-lg font-bold text-text-1">
-                  Frontend (Vercel)
-                </h3>
-                <p className="text-text-3 text-sm">
-                  Next.js 15 + Firebase Auth (Email/Password + Google OAuth)
-                </p>
-              </div>
-              <Button asChild variant="outline">
-                <a
-                  href="https://deadline-demo.vercel.app"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLink aria-hidden="true" className="w-4 h-4" />
-                  Visit
-                </a>
-              </Button>
-            </div>
-            <div className="flex items-center justify-between p-4 bg-surf-2 border border-border-line rounded-lg">
-              <div>
-                <h3 className="text-lg font-bold text-text-1">
-                  Backend API (Railway)
-                </h3>
-                <p className="text-text-3 text-sm">
-                  Django 5 REST Framework + PostgreSQL
-                </p>
-              </div>
-              <Button asChild variant="outline">
-                <a
-                  href="https://deadline-production.up.railway.app/api/v1/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLink aria-hidden="true" className="w-4 h-4" />
-                  API
-                </a>
-              </Button>
-            </div>
-            <div className="flex items-center justify-between p-4 bg-surf-2 border border-border-line rounded-lg">
-              <div>
-                <h3 className="text-lg font-bold text-text-1">
-                  API Documentation
-                </h3>
-                <p className="text-text-3 text-sm">
-                  OpenAPI/Swagger UI + ReDoc
-                </p>
-              </div>
-              <Button asChild variant="outline">
-                <a
-                  href="https://deadline-production.up.railway.app/api/docs/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <FileText aria-hidden="true" className="w-4 h-4" />
-                  Docs
-                </a>
-              </Button>
-            </div>
-          </div>
-        </div>
-
         {/* Results & Impact */}
         <div className="bg-surf-1 border border-border-line rounded-none p-8 mb-8">
           <h2 className="text-2xl font-bold text-text-1 mb-4">
@@ -965,6 +894,6 @@ export default function DeadlineCaseStudyPage() {
           </div>
         </div>
       </div>
-    </main>
+    </article>
   );
 }

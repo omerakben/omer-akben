@@ -27,6 +27,7 @@ const withBundleAnalyzer =
 const nextConfig = {
   reactStrictMode: true,
   serverExternalPackages: [
+    "@mastra/core",
     "@react-email/render",
     "react-email",
     "resend",
@@ -89,16 +90,7 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
-      {
-        source: "/_next/image/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=86400, stale-while-revalidate=604800",
+            value: "public, max-age=0, must-revalidate",
           },
         ],
       },

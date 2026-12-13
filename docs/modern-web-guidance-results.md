@@ -252,3 +252,121 @@ Baseline `e3aab78` with the same environment, tools and guide source. Retrieved 
 The 16 palette uniforms are loaded from CSS custom properties once per WebGL program. Missing or malformed values leave the poster intact. The two new unit cases failed before binding and passed afterward. All 30 integrated PNGs were byte-identical to their pre-change counterparts, across six placements and five timestamps. Normalized RMSE against the original study ranged from 0.002096 to 0.004130. See `palette-differences.log`, `palette/` and `palette-review.log` in the evidence folder. Both widths passed all eight brightness settings with zero axe findings and no recorded browser errors. The new neutral comparison measured 0.00017 and 0.00035. All 835 unit tests passed, along with lint, strict types, the 46-page build, all five size budgets and the Chromium production-build run (105 passed, 12 existing skips).
 
 The development run also passed 105 cases with 12 existing skips. Logs for the final gates use the `palette-` prefix.
+
+## Monday release review • December 13, 2026
+
+Baseline `fc7b434` (same tree as production branch `9c6fa61`). Combine the pending
+sidebar work with Twin Eclipse and verify navigation, keyboard access, saved
+widths, contact and recruiter paths, document landmarks and chat. Compare
+production builds with placeholder services on this Mac, Node 26.13.1,
+pnpm 10.28.2, Playwright 1.65.1, Chromium 159.0.8154.6, headless, 1×,
+unthrottled CPU and network. Check 390 × 844 and 1280 × 900, including a
+wide pinned sidebar, all brightness settings and reduced motion. Use three
+matched loads for lab timing and layout shift. Review route budgets separately.
+Shared skill revision 4dd968349e54ca45a05dd5c818fb035c9054b022, CLI 1.0.4.
+Retrieved `navbar`, `size-aware-styling` and `accessibility`.
+
+### Local comparison and fixes
+
+Also retrieved `html`, `forms`, `accessible-error-announcement`, `dialog` and `js`.
+The header adapts to its container. Active navigation uses a visible underline
+and `aria-current`. The status action uses a button. Each page uses the shell's
+main landmark. The sidebar keeps Radix focus management because it can switch
+between a modal overlay and a pinned panel without remounting the conversation.
+Contact fields reference their own errors and failed submits focus the first
+invalid field. The editor cancels superseded or dismissed edits.
+
+Median of three fresh Chromium contexts per case with reduced motion, on
+local production servers. The saved pin requested 800 CSS pixels. The local
+collector sums shifts without recent input during the short load window.
+The timings are unthrottled lab observations with variable compilation caches
+and machine load. They do not establish a field performance change.
+
+| Viewport | Saved pin | LCP before / after (ms) | Layout shift before / after | Page width before / after (px) |
+| --- | --- | --- | --- | --- |
+| 1280 × 900 | No | 216 / 208 | 0 / 0 | 1280 / 1280 |
+| 390 × 844 | No | 180 / 184 | 0 / 0 | 390 / 390 |
+| 1280 × 900 | Yes | 44 / 192 | 0.909 / 0.050 | 480 / 480 |
+| 1024 × 945 | Yes | 192 / 192 | 1.206 / 0.042 | 224 / 320 |
+
+The wide pinned case had a slower median paint. The baseline varied from
+44 to 196 ms. The narrow pinned case now keeps the heading and buttons inside
+the available page. All 18 homepage checks on each build had zero axe findings
+and no recorded browser errors. These included every brightness preset on
+both unpinned viewports and neutral on both pinned viewports.
+
+Brotli sizes in kB changed from 24.57 to 24.74 for Home, 5.45 to 5.45 for
+Skills, 11.17 to 11.16 for Projects, 6.06 to 6.54 for Contact and 25.77 to
+25.78 for shared chunks. All five budgets passed. These measurements exclude
+root layout chunks.
+
+An initial release test caught focus moving away from the opening button on
+Escape. Deferring initial focus to the focus scope fixed it. Reopening a
+completed answer now also reuses its suggestions. The final frozen install,
+full and production audits, ESLint, strict TypeScript, 897 tests in 81 files,
+production build and all 128 Chromium tests passed without skips. The browser
+suite used the lockfile's Playwright 1.65.2 with local service fixtures.
+Evidence on the test machine is under `work/monday/` in `control.json`,
+`after.json`, the matching screenshots and `*.release.*` logs. Physical
+device, WebKit and field metrics were not measured.
+
+An additional sweep used the header slider keyboard controls on 23 routes
+at 390 and 1280 CSS pixels wide. All 368 combinations of route, width and
+brightness had one main landmark and one main heading, with no page overflow
+above one pixel or browser errors. The 71 additional axe scans covered
+neutral on every desktop route and every brightness mode on six mobile
+routes (Contact, Recruiter, Status, Privacy, Terms and Elon AI). No violations
+were reported for the selected WCAG 2.0 and 2.1 A/AA tags. The local evidence
+is in `work/monday/routes.json`.
+
+### Live-preview follow-up
+
+On the first preview, `3477c23`, ten synthetic Ozzy turns streamed to
+completion. The final follow-up recalled the requested label and two projects.
+A separate thread did not recall the label. The introductory answer used
+Omer's voice, one example mixed pre-TUEL and later roles, and the generated
+résumé link selected the Drive viewer. The prompts now use the career dates,
+distinguish the assistant from the founder, and avoid attributing exam
+outcomes to the product. The meeting email and the assistant use the site PDF.
+
+The preview editor returned HTTP 503. Seven new cases reproduced that status
+with the real AI SDK validator and a mock model. Separating application
+instructions from the visitor's draft made all seven reach the model.
+The SDK now requests that providers disable storage of the edited draft.
+
+Following the `html` guide, successful résumé tool results get a native
+download link even if the assistant only writes a sentence. A matching
+Markdown link suppresses a duplicate. A fixture exercised both reply shapes
+in each brightness mode at widths 390 and 1280. All 16 dialog scans found
+one download per reply, no browser errors and no axe findings in the selected
+WCAG tags. The real local download matched the 129,384-byte public PDF.
+
+The follow-up passed lint, types, 911 tests in 82 files, the 46-page build,
+five size budgets and 129 production-build browser tests. Both audits were
+clear. Projects now measures 11.11 kB. The other four sizes were unchanged.
+See `work/monday/pdf-check.json`, `editor-before.log`, `editor-after.log`
+and the `*.verified.*` logs. Timing measurements above concern the first
+candidate. The follow-up did not repeat field or performance measurements.
+
+### Provider retest on December 13
+
+Five synthetic questions in one conversation on preview `6c3799b` produced
+five complete replies. All returned HTTP 200. None repeated text, showed a
+stream error or used the built-in fallback. The introduction identified Ozzy
+as the assistant. The exam average carried the weekly-user qualifier, and
+the answer about earlier work used Fannie Mae and Xsolis. The résumé tool
+and the Markdown both returned the site PDF. The example about checking a
+course document agrees with [TUEL’s explanation of source citations](https://tuel.ai/blog/source-citations-academic-integrity).
+
+The median wait for first text was 4.07 seconds, with a range of 0.74 to
+5.66 seconds. The first ten turns had a 1.97 second median. These small
+samples used different questions and include network time. They cannot
+establish a performance trend. AI Editor corrected both grammar errors
+and preserved the meeting request in 2.00 seconds (HTTP 200). No email
+was sent. The live responses did not identify which provider served them.
+
+After these requests, the review changes standardized the description of
+QA experience and made malformed JSON return 400. Local tests exercise the
+SDK with simulated primary failure and missing credentials. The live sample
+belongs to `6c3799b`. See `work/monday/retest-ai.md` for the transcript and
+`work/monday/AI-review.md` for the review.

@@ -433,7 +433,7 @@ export function CyberWaveDeck() {
       className="mt-6 border-2 border-border-line bg-surf-1"
     >
       {/* Wave Mode Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-border-line px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-border-line px-4 py-3 @min-[40rem]/shell:px-6">
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
           <span className="bg-synth-volt px-2 py-0.5 font-bold text-synth-volt-fg">
             FLUID WAVE ENGINE
@@ -470,7 +470,7 @@ export function CyberWaveDeck() {
       </div>
 
       {/* Interactive 3D Wave Canvas */}
-      <div className="relative h-64 overflow-hidden bg-surf-0 sm:h-72">
+      <div className="relative h-64 overflow-hidden bg-surf-0 @min-[40rem]/shell:h-72">
         <canvas
           ref={canvasRef}
           aria-hidden="true"
@@ -478,14 +478,14 @@ export function CyberWaveDeck() {
           onPointerLeave={handlePointerLeave}
           className="block h-full w-full"
         />
-        <div className="pointer-events-none absolute top-3.5 left-4 right-4 flex items-center justify-between gap-2 font-mono text-xs sm:left-6 sm:right-6">
+        <div className="pointer-events-none absolute top-3.5 left-4 right-4 flex items-center justify-between gap-2 font-mono text-xs @min-[40rem]/shell:left-6 @min-[40rem]/shell:right-6">
           <span className="border border-border-line bg-surf-1/90 px-2.5 py-1 text-text-1">
             SIGNAL_CH:{" "}
             <strong className="text-synth-cyan">
               {activeChannel.id} {"//"} {activeChannel.label}
             </strong>
           </span>
-          <span className="hidden border border-border-line bg-surf-1/90 px-2.5 py-1 text-text-2 sm:inline-block">
+          <span className="hidden border border-border-line bg-surf-1/90 px-2.5 py-1 text-text-2 @min-[40rem]/shell:inline-block">
             FREQ {activeChannel.freq.toFixed(2)}Hz · AMP{" "}
             {activeChannel.amp.toFixed(2)}x
           </span>
@@ -493,7 +493,7 @@ export function CyberWaveDeck() {
       </div>
 
       {/* 4 Architecture & Proof Channels */}
-      <div className="space-y-5 border-t-2 border-border-line p-5 sm:p-6">
+      <div className="space-y-5 border-t-2 border-border-line p-5 @min-[40rem]/shell:p-6">
         {/* Single scrolling row; padding keeps focus rings from being clipped.
             The cut-off tab is the scroll cue, so the scrollbar is hidden. */}
         <div className="-mx-1.5 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -533,10 +533,10 @@ export function CyberWaveDeck() {
         <div
           role="tabpanel"
           aria-labelledby={activeTabId}
-          className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12"
+          className="grid grid-cols-1 items-start gap-5 @5xl/shell:grid-cols-12"
         >
-          <div className="space-y-3 lg:col-span-5">
-            <h2 className="text-xl font-extrabold tracking-tight text-text-1 sm:text-2xl">
+          <div className="space-y-3 @5xl/shell:col-span-5">
+            <h2 className="text-xl font-extrabold tracking-tight text-text-1 @min-[40rem]/shell:text-2xl">
               {activeChannel.title}
             </h2>
             <p className="text-sm leading-relaxed text-text-2">
@@ -564,7 +564,7 @@ export function CyberWaveDeck() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-7">
+          <div className="grid grid-cols-1 gap-3 @min-[40rem]/shell:grid-cols-3 @5xl/shell:col-span-7">
             {activeChannel.specs.map(([label, detail]) => (
               <div
                 key={label}

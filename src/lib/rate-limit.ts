@@ -44,7 +44,7 @@ export const apiRateLimit = redis
     })
   : null;
 
-// Contact collection rate limit: 5 requests per 24 hours per IP
+// Separate 5/24 h windows for hashed request IPs and recipients.
 // Allows recruiters to share with colleagues while preventing spam
 export const contactCollectionRateLimit = redis
   ? new Ratelimit({
@@ -78,13 +78,30 @@ export const contactFormRateLimit = redis
   : null;
 
 /**
- * Check if an IP address has exceeded the contact collection rate limit
+ * Only authorize automated email when Redis confirms the quota.
  */
-export async function checkContactRateLimit(ip: string): Promise<boolean> {
-  if (!contactCollectionRateLimit) {
-    return true; // No rate limiting in dev mode
-  }
+export async function checkContactRateLimit(key: string): Promise<boolean> {
+  if (!contactCollectionRateLimit) return false;
+  const result = await contactCollectionRateLimit.limit(key);
+  return result.success && result.reason !== "timeout";
+}
 
-  const result = await contactCollectionRateLimit.limit(ip);
-  return result.success;
+// Reserve a slot atomically across server instances. Keep at most 50 random
+// request IDs. Failed deliveries also consume a slot to bound provider usage.
+const reserveEmailSlot = `
+  redis.call("ZREMRANGEBYSCORE", KEYS[1], "-inf", ARGV[1] - ARGV[2])
+  if redis.call("ZCARD", KEYS[1]) >= tonumber(ARGV[3]) then return 0 end
+  redis.call("ZADD", KEYS[1], ARGV[1], ARGV[4])
+  redis.call("PEXPIRE", KEYS[1], ARGV[2])
+  return 1
+`;
+
+export async function reserveContactEmail(): Promise<boolean> {
+  if (!redis) return false;
+  const reserved = await redis.eval(
+    reserveEmailSlot,
+    ["ratelimit:contact-emails:global"],
+    [Date.now(), 24 * 60 * 60 * 1000, 50, crypto.randomUUID()]
+  );
+  return reserved === 1;
 }

@@ -1,6 +1,7 @@
+import { requestIpKey } from "@/lib/request-quota";
 import { FALLBACK_MODEL, PRIMARY_NON_REASONING_MODEL } from "@/lib/ai/model-config";
 import { textEditorRateLimit } from "@/lib/rate-limit";
-import { buildEditingMessages } from "@/lib/text-editor/prompts";
+import { buildEditingPrompt } from "@/lib/text-editor/prompts";
 import {
   textEditorRequestSchema,
   type TextEditorError,
@@ -29,11 +30,7 @@ export async function POST(
   try {
     // Check rate limit
     if (textEditorRateLimit) {
-      const ip =
-        req.headers.get("x-forwarded-for") ||
-        req.headers.get("x-real-ip") ||
-        "anonymous";
-      const result = await textEditorRateLimit.limit(ip);
+      const result = await textEditorRateLimit.limit(requestIpKey(req.headers));
 
       if (!result.success) {
         return NextResponse.json(
@@ -54,7 +51,16 @@ export async function POST(
     }
 
     // Parse and validate request body
-    const body = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      return NextResponse.json(
+        { success: false, error: "Invalid JSON body" },
+        { status: 400 },
+      );
+    }
     const validatedData = textEditorRequestSchema.parse(body);
 
     const { text, operation, customPrompt } = validatedData;
@@ -75,14 +81,15 @@ export async function POST(
       ...(process.env.XAI_API_KEY ? [xai(PRIMARY_NON_REASONING_MODEL)] : []),
       ...(process.env.OPENAI_API_KEY ? [openai.chat(FALLBACK_MODEL)] : []),
     ];
-    const messages = buildEditingMessages(text, operation, customPrompt);
+    const input = buildEditingPrompt(text, operation, customPrompt);
     let editedText = "";
 
     for (const model of models) {
       try {
         const result = await generateText({
           model,
-          messages,
+          ...input,
+          providerOptions: { xai: { store: false }, openai: { store: false } },
           temperature: 0.3,
           maxOutputTokens: 1000,
           maxRetries: 0,

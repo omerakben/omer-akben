@@ -10,15 +10,13 @@ import {
 } from "@/components/contact/contact-cards";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { facts } from "@/data/facts";
 import { MessageSquare, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-
-// Note: Metadata export not supported in Client Components
-// SEO handled by root layout
 
 // Validation limits (matching API schema)
 const VALIDATION_LIMITS = {
@@ -39,6 +37,7 @@ export default function ContactPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [lastBlurred, setLastBlurred] = useState<keyof typeof formData | null>(null);
   const [touched, setTouched] = useState({
     name: false,
     email: false,
@@ -81,21 +80,38 @@ export default function ContactPage() {
     return null;
   };
 
-  const isFormValid = () => {
-    return (
-      !validateField("name", formData.name) &&
-      !validateField("email", formData.email) &&
-      !validateField("subject", formData.subject) &&
-      !validateField("message", formData.message)
-    );
+  const errors = {
+    name: validateField("name", formData.name),
+    email: validateField("email", formData.email),
+    subject: validateField("subject", formData.subject),
+    message: validateField("message", formData.message),
   };
 
-  const handleFieldBlur = (field: keyof typeof formData) => {
-    setTouched({ ...touched, [field]: true });
+  const validationProps = (field: keyof typeof formData) => {
+    const invalid = touched[field] && Boolean(errors[field]);
+    return {
+      "aria-invalid": invalid,
+      "aria-describedby": invalid ? `${field}-error` : undefined,
+      onFocus: () =>
+        setLastBlurred((previous) => (previous === field ? null : previous)),
+      onBlur: () => {
+        setTouched((previous) => ({ ...previous, [field]: true }));
+        setLastBlurred(field);
+      },
+      onInvalid: () => setTouched((previous) => ({ ...previous, [field]: true })),
+    };
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    const firstInvalid = Object.entries(errors).find(([, error]) => error)?.[0];
+    if (firstInvalid) {
+      setTouched({ name: true, email: true, subject: true, message: true });
+      const control = e.currentTarget.elements.namedItem(firstInvalid);
+      if (control instanceof HTMLElement) control.focus();
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -114,6 +130,7 @@ export default function ContactPage() {
       toast.success("Message sent successfully! I'll get back to you soon.");
       setFormData({ name: "", email: "", subject: "", message: "" });
       setTouched({ name: false, email: false, subject: false, message: false });
+      setLastBlurred(null);
     } catch (error) {
       console.error("Contact Form Error:", error);
       toast.error(
@@ -131,7 +148,7 @@ export default function ContactPage() {
         <PageHeader
           icon={MessageSquare}
           title="Let's Connect"
-          description="Interested in collaboration, consulting, or just want to chat about AI and automation?"
+          description="Reach out about AI engineering roles, consulting, or a TUEL walkthrough."
           className="mb-16"
         />
 
@@ -139,17 +156,21 @@ export default function ContactPage() {
           {/* Contact Form */}
           <Card className="flex flex-col h-full">
             <CardHeader>
-              <CardTitle>Send a Message</CardTitle>
+              <h2 className="text-2xl font-bold tracking-tight">Send a Message</h2>
               <p className="text-text-2 text-sm">
-                Fill out the form below and I&apos;ll get back to you as soon as
-                possible.
+                All fields are required. Please write at least{" "}
+                {VALIDATION_LIMITS.message.min} characters in your message.
               </p>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col">
               <form
+                method="post"
                 onSubmit={handleSubmit}
                 className="flex flex-col h-full space-y-4"
               >
+                <div className="sr-only" aria-live="polite" aria-atomic="true">
+                  {lastBlurred && errors[lastBlurred]}
+                </div>
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label
@@ -161,7 +182,7 @@ export default function ContactPage() {
                     <span
                       className={`text-xs ${
                         formData.name.length > VALIDATION_LIMITS.name.max
-                          ? "text-destructive"
+                          ? "text-text-1"
                           : "text-text-3"
                       }`}
                     >
@@ -170,22 +191,20 @@ export default function ContactPage() {
                   </div>
                   <Input
                     id="name"
+                    name="name"
+                    {...validationProps("name")}
+                    autoComplete="name"
                     placeholder="Your name"
                     value={formData.name}
                     onChange={(e) =>
                       setFormData({ ...formData, name: e.target.value })
                     }
-                    onBlur={() => handleFieldBlur("name")}
-                    className={
-                      touched.name && validateField("name", formData.name)
-                        ? "border-red-500 focus-visible:ring-red-500"
-                        : ""
-                    }
+                    className="min-h-12 text-base aria-invalid:border-destructive"
                     required
                   />
-                  {touched.name && validateField("name", formData.name) && (
-                    <p className="text-xs text-destructive mt-1">
-                      {validateField("name", formData.name)}
+                  {touched.name && errors.name && (
+                    <p id="name-error" className="mt-1 text-sm text-text-1">
+                      {errors.name}
                     </p>
                   )}
                 </div>
@@ -199,23 +218,25 @@ export default function ContactPage() {
                   </label>
                   <Input
                     id="email"
+                    name="email"
+                    {...validationProps("email")}
+                    autoComplete="email"
                     type="email"
+                    inputMode="email"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     placeholder="your.email@example.com"
                     value={formData.email}
                     onChange={(e) =>
                       setFormData({ ...formData, email: e.target.value })
                     }
-                    onBlur={() => handleFieldBlur("email")}
-                    className={
-                      touched.email && validateField("email", formData.email)
-                        ? "border-red-500 focus-visible:ring-red-500"
-                        : ""
-                    }
+                    className="min-h-12 text-base aria-invalid:border-destructive"
                     required
                   />
-                  {touched.email && validateField("email", formData.email) && (
-                    <p className="text-xs text-destructive mt-1">
-                      {validateField("email", formData.email)}
+                  {touched.email && errors.email && (
+                    <p id="email-error" className="mt-1 text-sm text-text-1">
+                      {errors.email}
                     </p>
                   )}
                 </div>
@@ -231,7 +252,7 @@ export default function ContactPage() {
                     <span
                       className={`text-xs ${
                         formData.subject.length > VALIDATION_LIMITS.subject.max
-                          ? "text-destructive"
+                          ? "text-text-1"
                           : "text-text-3"
                       }`}
                     >
@@ -240,26 +261,21 @@ export default function ContactPage() {
                   </div>
                   <Input
                     id="subject"
+                    name="subject"
+                    {...validationProps("subject")}
                     placeholder="What's this about?"
                     value={formData.subject}
                     onChange={(e) =>
                       setFormData({ ...formData, subject: e.target.value })
                     }
-                    onBlur={() => handleFieldBlur("subject")}
-                    className={
-                      touched.subject &&
-                      validateField("subject", formData.subject)
-                        ? "border-red-500 focus-visible:ring-red-500"
-                        : ""
-                    }
+                    className="min-h-12 text-base aria-invalid:border-destructive"
                     required
                   />
-                  {touched.subject &&
-                    validateField("subject", formData.subject) && (
-                      <p className="text-xs text-destructive mt-1">
-                        {validateField("subject", formData.subject)}
-                      </p>
-                    )}
+                  {touched.subject && errors.subject && (
+                    <p id="subject-error" className="mt-1 text-sm text-text-1">
+                      {errors.subject}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex-1 flex flex-col">
@@ -276,41 +292,32 @@ export default function ContactPage() {
                           ? "text-text-3"
                           : formData.message.length >
                               VALIDATION_LIMITS.message.max
-                            ? "text-destructive"
+                            ? "text-text-1"
                             : "text-text-3"
                       }`}
                     >
                       {formData.message.length}/{VALIDATION_LIMITS.message.max}
                     </span>
                   </div>
-                  <div className="relative flex-1 flex flex-col">
+                  <div className="relative flex flex-col">
                     <Textarea
                       id="message"
+                      name="message"
+                      minLength={VALIDATION_LIMITS.message.min}
+                      {...validationProps("message")}
                       placeholder="Tell me more..."
-                      className={`flex-1 resize-none min-h-[300px] pr-28 leading-7 ${
-                        touched.message &&
-                        validateField("message", formData.message)
-                          ? "border-red-500 focus-visible:ring-red-500"
-                          : ""
-                      }`}
+                      className="min-h-[300px] resize-y pb-16 text-base leading-7 aria-invalid:border-destructive"
                       value={formData.message}
                       onChange={(e) =>
                         setFormData({ ...formData, message: e.target.value })
                       }
-                      onBlur={() => handleFieldBlur("message")}
                       required
                     />
-                    {touched.message &&
-                      validateField("message", formData.message) && (
-                        <p className="text-xs text-destructive mt-1">
-                          {validateField("message", formData.message)}
-                        </p>
-                      )}
                     <Button
                       type="button"
                       variant="default"
                       size="sm"
-                      className="absolute bottom-3 right-3 rounded-full bg-synth-volt text-synth-volt-fg hover:opacity-90 hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-brand-primary/50 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                      className="absolute bottom-3 right-3 min-h-12 rounded-full bg-synth-volt text-synth-volt-fg hover:opacity-90 hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-brand-primary/50 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                       onClick={() => setIsEditorOpen(true)}
                       disabled={!formData.message.trim() || isSubmitting}
                     >
@@ -318,13 +325,18 @@ export default function ContactPage() {
                       AI Editor
                     </Button>
                   </div>
+                  {touched.message && errors.message && (
+                    <p id="message-error" className="mt-1 text-sm text-text-1">
+                      {errors.message}
+                    </p>
+                  )}
                 </div>
 
                 <Button
                   type="submit"
                   size="lg"
-                  className="w-full bg-synth-volt text-synth-volt-fg"
-                  disabled={isSubmitting || !isFormValid()}
+                  className="min-h-12 w-full bg-synth-volt text-synth-volt-fg"
+                  disabled={isSubmitting}
                 >
                   {isSubmitting ? "Sending..." : "Send Message"}
                 </Button>
@@ -348,7 +360,7 @@ export default function ContactPage() {
             {/* Contact Methods Grid */}
             <Card>
               <CardHeader>
-                <CardTitle>Get In Touch</CardTitle>
+                <h2 className="text-2xl font-bold tracking-tight">Get In Touch</h2>
                 <p className="text-text-2 text-sm">
                   Choose your preferred way to connect
                 </p>
@@ -367,7 +379,7 @@ export default function ContactPage() {
             {/* Quick FAQs */}
             <Card>
               <CardHeader>
-                <CardTitle>Quick FAQs</CardTitle>
+                <h2 className="text-2xl font-bold tracking-tight">Quick FAQs</h2>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div>
@@ -383,7 +395,7 @@ export default function ContactPage() {
                     Availability?
                   </div>
                   <div className="text-sm text-text-3">
-                    Open to consulting projects
+                    {facts.professional.availability}
                   </div>
                 </div>
                 <div>

@@ -38,6 +38,17 @@ describe("instrumentation-client", () => {
     await import("@/instrumentation-client");
 
     expect(initMock).toHaveBeenCalledTimes(1);
-    expect(initMock.mock.calls[0]?.[0]).toMatchObject({ enabled: true });
+    expect(initMock.mock.calls[0]?.[0]).toMatchObject({
+      enabled: true,
+      dataCollection: {
+        userInfo: false,
+        cookies: false,
+        httpHeaders: false,
+        httpBodies: [],
+        urlQueryParams: false,
+        genAI: { inputs: false, outputs: false },
+        databaseQueryData: false,
+      },
+    });
   });
 });

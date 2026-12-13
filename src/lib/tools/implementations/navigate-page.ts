@@ -22,7 +22,11 @@ const isAllowedDomain = (url: string): boolean => {
   }
 };
 
-export const navigatePage = tool<NavigatePageInput, NavigatePageResponse>({
+export const navigatePage = tool<
+  NavigatePageInput,
+  NavigatePageResponse,
+  Record<string, unknown>
+>({
   description: "Navigate the visitor to an internal portfolio route.",
   inputSchema: navigatePageInputSchema,
   outputSchema: navigatePageResponseSchema,

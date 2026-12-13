@@ -71,3 +71,10 @@ export const RESUME = {
   path: "/assets/Omer_Akben_Resume.pdf",
   downloadName: "Omer_Akben_Resume.pdf",
 } as const;
+
+export const RESUME_DOWNLOAD = {
+  url: RESUME.path,
+  filename: RESUME.filename,
+  size: 129384,
+  format: "pdf",
+} as const;

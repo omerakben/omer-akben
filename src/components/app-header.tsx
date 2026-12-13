@@ -40,24 +40,35 @@ const routes = [
 export function AppHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const { openSidebar } = useChatSidebar();
-
+  const { isOpen, isPinned, openSidebar } = useChatSidebar();
+  const chatOverlay = isOpen && !isPinned;
   const menuTrigger = useRef<HTMLButtonElement>(null);
 
   // The sheet is portalled outside the header and survives its trigger hiding.
   useEffect(() => {
     const trigger = menuTrigger.current;
-    if (!open || !trigger || !window.ResizeObserver) return;
+    if (!open || !trigger) return;
+    // A pinned chat becomes a full-screen dialog on a narrow viewport.
+    if (chatOverlay) {
+      setOpen(false);
+      return;
+    }
+    if (!window.ResizeObserver) return;
     const observer = new ResizeObserver(() => {
       if (!trigger.getClientRects().length) setOpen(false);
     });
     observer.observe(trigger);
     return () => observer.disconnect();
-  }, [open]);
+  }, [open, chatOverlay]);
 
   return (
     <header className="sticky top-0 z-50 border-b-2 border-border-line bg-surf-0/95 backdrop-blur-lg">
-      <div className="container mx-auto w-full max-w-7xl px-2 @min-[375px]/shell:px-3 @min-[40rem]/shell:px-6 @5xl/shell:px-8">
+      <div
+        className={cn(
+          "mx-auto w-full max-w-[84rem] @min-[40rem]/shell:px-6 @5xl/shell:px-8",
+          isPinned ? "px-4" : "px-2 @min-[375px]/shell:px-3"
+        )}
+      >
         <div className="flex h-[4.5rem] items-center gap-1.5 @min-[375px]/shell:gap-2 @min-[40rem]/shell:gap-3">
           {/* Logo */}
           <Link
@@ -76,7 +87,12 @@ export function AppHeader() {
           </span>
 
           {/* Keep one range mounted when the navigation changes layout. */}
-          <div className="flex flex-1 items-center @max-5xl/shell:min-w-0 @max-5xl/shell:justify-center @min-[40rem]/shell:@max-5xl/shell:pl-8 @5xl/shell:gap-4">
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 items-center justify-center @5xl/shell:gap-4",
+              !isPinned && "@min-[40rem]/shell:pl-8 @5xl/shell:pl-0"
+            )}
+          >
             <nav className="hidden flex-1 items-center gap-1 @5xl/shell:flex">
               {routes.map((route, index) => {
                 const Icon = route.icon;
@@ -84,12 +100,13 @@ export function AppHeader() {
                   <Link
                     key={route.href}
                     href={route.href}
+                    aria-current={pathname === route.href ? "page" : undefined}
                     className={cn(
-                      "nav-item flex items-center gap-2 px-3 py-2 @5xl/shell:@max-7xl/shell:px-1 @5xl/shell:@max-7xl/shell:gap-1 font-mono text-xs font-bold uppercase tracking-wide",
+                      "nav-item flex items-center gap-2 px-3 py-2 @max-7xl/shell:px-1 @max-7xl/shell:gap-1 font-mono text-xs font-bold uppercase tracking-wide",
                       pathname === route.href
-                        ? "text-brand-primary"
+                        ? "text-brand-primary underline underline-offset-4"
                         : "text-text-2 transition-colors hover:text-text-1",
-                      index === 0 && "pl-0 @5xl/shell:@max-7xl/shell:pl-0"
+                      index === 0 && "pl-0 @max-7xl/shell:pl-0"
                     )}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -99,31 +116,40 @@ export function AppHeader() {
               })}
             </nav>
 
-            <div className="flex w-full max-w-xs items-center gap-2 @5xl/shell:-mr-2 @5xl/shell:w-auto @5xl/shell:max-w-none @7xl/shell:-mr-6">
+            <div
+              className={cn(
+                "flex w-full max-w-xs items-center gap-2 @5xl/shell:w-auto @5xl/shell:max-w-none",
+                !isPinned && "@5xl/shell:-mr-2 @7xl/shell:-mr-6"
+              )}
+            >
               <EclipseSlider />
 
-              <Button
-                size="sm"
-                onClick={openSidebar}
-                className="hidden items-center gap-2 rounded-none border-2 border-border-line bg-synth-volt font-mono text-xs font-bold uppercase text-synth-volt-fg hover:opacity-90 @5xl/shell:flex"
-              >
-                <MessageCircle className="h-4 w-4" />
-                Open Chat
-              </Button>
+              {!isPinned && (
+                <Button
+                  size="sm"
+                  onClick={openSidebar}
+                  className="hidden items-center gap-2 rounded-none border-2 border-border-line bg-synth-volt font-mono text-xs font-bold uppercase text-synth-volt-fg hover:opacity-90 @5xl/shell:flex"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Open Chat
+                </Button>
+              )}
             </div>
           </div>
 
-          {/* Mobile actions */}
+          {/* Compact navigation */}
           <div className="flex shrink-0 items-center @min-[40rem]/shell:gap-2 @5xl/shell:hidden">
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label="Open chat"
-              onClick={openSidebar}
-              className="h-11 w-11 p-0"
-            >
-              <MessageCircle aria-hidden="true" className="size-5" />
-            </Button>
+            {!isPinned && (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label="Open chat"
+                onClick={openSidebar}
+                className="h-11 w-11 p-0"
+              >
+                <MessageCircle aria-hidden="true" className="size-5" />
+              </Button>
+            )}
 
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
@@ -138,8 +164,16 @@ export function AppHeader() {
                 </Button>
               </SheetTrigger>
               <SheetContent
-                side="right"
-                className="flex w-[min(100vw,360px)] flex-col gap-4 border-l-2 border-border-line bg-surf-0"
+                side={isPinned ? "left" : "right"}
+                onCloseAutoFocus={(event) => {
+                  if (!chatOverlay) return;
+                  event.preventDefault();
+                  document.getElementById("chat-sidebar-input")?.focus();
+                }}
+                className={cn(
+                  "flex w-[min(100vw,360px)] flex-col gap-4 border-border-line bg-surf-0",
+                  isPinned ? "w-80 border-r-2" : "border-l-2"
+                )}
               >
                 <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
                 <div className="font-mono text-xs font-bold text-synth-red">
@@ -153,16 +187,14 @@ export function AppHeader() {
                         <Link
                           key={route.href}
                           href={route.href}
+                          aria-current={pathname === route.href ? "page" : undefined}
                           onClick={() => setOpen(false)}
                           className={cn(
                             "nav-item flex min-h-12 items-center gap-3 border-b-2 border-border-line px-4 font-mono text-sm font-bold uppercase tracking-wide last:border-b-0",
                             pathname === route.href
-                              ? "bg-synth-volt text-synth-volt-fg"
+                              ? "bg-synth-volt text-synth-volt-fg underline underline-offset-4"
                               : "bg-surf-1 text-text-1 transition-colors hover:bg-surf-2"
                           )}
-                          aria-current={
-                            pathname === route.href ? "page" : undefined
-                          }
                         >
                           <Icon aria-hidden="true" className="h-4 w-4" />
                           {route.label}

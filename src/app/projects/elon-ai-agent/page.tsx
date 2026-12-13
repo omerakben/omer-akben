@@ -128,7 +128,7 @@ export default function ElonAIAgentPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-surf-0 py-20">
+    <article className="min-h-screen bg-surf-0 py-20">
       <div className="max-w-4xl mx-auto px-4 md:px-8">
         {/* Back button */}
         <Link
@@ -648,6 +648,6 @@ export default function ElonAIAgentPage() {
           </Link>
         </div>
       </div>
-    </main>
+    </article>
   );
 }

@@ -1,4 +1,5 @@
-import type { ToolCallOptions } from "ai";
+import { statSync } from "node:fs";
+import { RESUME } from "@/lib/constants";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -42,6 +43,22 @@ describe("tool registry", () => {
     expect(mastraToolList).toHaveLength(EXPECTED_TOOL_IDS.length);
   });
 
+  it("only offers the current site PDF to Ozzy", async () => {
+    const result = await aiToolRegistry.download_resume.execute?.(
+      { format: "resume" },
+      { toolCallId: "test", messages: [], context: {} }
+    );
+    expect(result).toEqual({
+      success: true,
+      data: {
+        url: RESUME.path,
+        filename: RESUME.filename,
+        size: statSync("public" + RESUME.path).size,
+        format: "pdf",
+      },
+    });
+  });
+
   it("should execute navigation tool without network round trip", async () => {
     const tool = aiToolRegistry.provide_navigation_links;
     expect(tool.execute).toBeDefined();
@@ -56,7 +73,7 @@ describe("tool registry", () => {
           },
         ],
       },
-      {} as ToolCallOptions
+      { toolCallId: "test", messages: [], context: {} }
     );
     expect(result).toEqual(
       expect.objectContaining({
@@ -71,27 +88,6 @@ describe("tool registry", () => {
     );
   });
 
-  // Note: collect_contact tests disabled - require Resend API key and email validation
-  // it("should reject disposable contact emails", async () => {
-  //   const tool = aiToolRegistry.collect_contact;
-  //   expect(tool.execute).toBeDefined();
-  //
-  //   const result = await tool.execute?.(
-  //     {
-  //       name: "Recruiter Rick",
-  //       email: "recruiter@mailinator.com",
-  //       purpose: "hire",
-  //     },
-  //     {} as ToolCallOptions
-  //   );
-  //
-  //   expect(result).toEqual(
-  //     expect.objectContaining({
-  //       success: false,
-  //     })
-  //   );
-  // });
-
   describe("profile performance tool", () => {
     afterEach(() => {
       vi.unstubAllEnvs();
@@ -101,7 +97,7 @@ describe("tool registry", () => {
       vi.stubEnv("NODE_ENV", "test");
       const result = await aiToolRegistry.profile_performance.execute?.(
         { duration: 5000, includeScreenshots: false },
-        {} as ToolCallOptions
+        { toolCallId: "test", messages: [], context: {} }
       );
       expect(result).toEqual(
         expect.objectContaining({

@@ -1,3 +1,5 @@
+import { RESUME } from "@/lib/constants";
+import { facts } from "@/data/facts";
 import {
   Body,
   Button,
@@ -73,18 +75,17 @@ export const ZoomLinkEmail = ({
           <Section style={divider} />
 
           <Text style={text}>
-            <strong>Professional Resume (PDF - 2 pages, 126KB):</strong>
+            <strong>Professional Resume (PDF)</strong>
             <br />
             <Link
-              href="https://drive.google.com/file/d/1_Q4LEz9emCn2FpR5Mbw9eSi62Rs1HOYw/view?usp=sharing"
+              href={new URL(RESUME.path, facts.social.portfolio).href}
               style={resumeLink}
             >
               → Download Resume
             </Link>
             <br />
             <span style={{ fontSize: "13px", color: "#666" }}>
-              Comprehensive resume covering 6+ years of AI/ML engineering and QA
-              automation experience
+              AI engineering projects and {facts.professional.yearsOfExperience} years in SDET and QA automation.
             </span>
           </Text>
 

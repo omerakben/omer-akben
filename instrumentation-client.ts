@@ -40,13 +40,12 @@ if (isBrowser && isProjectApiKey) {
     api_host: POSTHOG_HOST,
     person_profiles: "identified_only",
     autocapture: false,
+    disable_session_recording: true,
     capture_pageview: true,
     defaults: "2025-05-24",
     capture_pageleave: true,
     loaded: (client) => {
       if (process.env.NODE_ENV === "development") client.debug();
-      // Clear any previous opt-out when we have a valid key
-      client.opt_in_capturing?.();
 
       // Expose to window for debugging
       if (typeof window !== "undefined") {

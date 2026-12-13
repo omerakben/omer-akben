@@ -10,7 +10,8 @@ import {
 
 export const triggerWorkflow = tool<
   TriggerWorkflowInput,
-  TriggerWorkflowResponse
+  TriggerWorkflowResponse,
+  Record<string, unknown>
 >({
   description:
     "Trigger a backend workflow for CRM updates, notifications, or analytics events.",

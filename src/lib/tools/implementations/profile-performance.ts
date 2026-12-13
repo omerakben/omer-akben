@@ -26,7 +26,8 @@ const MOCK_METRICS = {
 
 export const profilePerformance = tool<
   ProfilePerformanceInput,
-  ProfilePerformanceResponse
+  ProfilePerformanceResponse,
+  Record<string, unknown>
 >({
   description: "Profile page performance metrics (development-only).",
   inputSchema: profilePerformanceInputSchema,

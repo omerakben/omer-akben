@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import * as rateLimit from "@/lib/rate-limit";
@@ -198,11 +199,13 @@ describe("POST /api/contact", () => {
       });
 
       const request = createMockRequest(validContactData, {
-        "x-forwarded-for": "192.168.1.1",
+        "x-forwarded-for": "192.168.1.1, 192.0.2.5",
       });
       await POST(request);
 
-      expect(limitSpy).toHaveBeenCalledWith("192.168.1.1");
+      expect(limitSpy).toHaveBeenCalledWith(
+        "ip:" + createHash("sha256").update("192.168.1.1").digest("hex")
+      );
     });
 
     it("should extract IP from x-real-ip header if x-forwarded-for not present", async () => {
@@ -224,7 +227,9 @@ describe("POST /api/contact", () => {
       });
       await POST(request);
 
-      expect(limitSpy).toHaveBeenCalledWith("10.0.0.1");
+      expect(limitSpy).toHaveBeenCalledWith(
+        "ip:" + createHash("sha256").update("10.0.0.1").digest("hex")
+      );
     });
 
     it("should use 'anonymous' if no IP headers present", async () => {
@@ -244,7 +249,9 @@ describe("POST /api/contact", () => {
       const request = createMockRequest(validContactData);
       await POST(request);
 
-      expect(limitSpy).toHaveBeenCalledWith("anonymous");
+      expect(limitSpy).toHaveBeenCalledWith(
+        "ip:" + createHash("sha256").update("anonymous").digest("hex")
+      );
     });
   });
 
@@ -448,7 +455,7 @@ describe("POST /api/contact", () => {
       const request = createMockRequest(validContactData);
       await POST(request);
 
-      expect(consoleErrorSpy).toHaveBeenCalledWith("Resend Error:", resendError);
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Resend Error:", resendError.name);
 
       consoleErrorSpy.mockRestore();
     });
@@ -490,7 +497,7 @@ describe("POST /api/contact", () => {
 
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         "Contact API Error:",
-        testError
+        testError.name
       );
 
       consoleErrorSpy.mockRestore();

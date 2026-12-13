@@ -1,9 +1,9 @@
-import { act, render, screen } from "@testing-library/react";
-import { describe, it, expect, beforeEach } from "vitest";
 import {
   ChatSidebarProvider,
   useChatSidebar,
-} from "./chat-sidebar-context";
+} from "@/lib/chat-sidebar-context";
+import { act, render, renderHook, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("ChatSidebarProvider", () => {
   beforeEach(() => {
@@ -11,7 +11,65 @@ describe("ChatSidebarProvider", () => {
     localStorage.clear();
   });
 
+  it("locks scrolling only while the open sidebar is unpinned", () => {
+    const { result, unmount } = renderHook(useChatSidebar, {
+      wrapper: ChatSidebarProvider,
+    });
+
+    act(() => result.current.openSidebar());
+    expect(document.body).toHaveClass("overflow-hidden");
+    act(() => result.current.setPinned(true));
+    expect(document.body).not.toHaveClass("overflow-hidden");
+    act(() => result.current.setPinned(false));
+    expect(result.current.isOpen).toBe(true);
+    expect(document.body).toHaveClass("overflow-hidden");
+
+    unmount();
+    expect(document.body).not.toHaveClass("overflow-hidden");
+  });
+
+  it("preserves an existing scroll lock when chat closes", () => {
+    document.body.classList.add("overflow-hidden");
+    try {
+      const { result } = renderHook(useChatSidebar, {
+        wrapper: ChatSidebarProvider,
+      });
+      act(() => result.current.openSidebar());
+      act(() => result.current.closeSidebar());
+      expect(document.body).toHaveClass("overflow-hidden");
+    } finally {
+      document.body.classList.remove("overflow-hidden");
+    }
+  });
+
   describe("Thread ID Generation", () => {
+    it("keeps a private in-memory ID when browser storage is blocked", () => {
+      const read = vi
+        .spyOn(Storage.prototype, "getItem")
+        .mockImplementation(() => {
+          throw new DOMException("Storage disabled", "SecurityError");
+        });
+      try {
+        const { result } = renderHook(useChatSidebar, {
+          wrapper: ChatSidebarProvider,
+        });
+        expect(result.current.threadId).toMatch(/^thread-[0-9a-f-]{36}$/);
+      } finally {
+        read.mockRestore();
+      }
+    });
+
+    it("replaces a legacy shared ID with a fresh conversation", () => {
+      localStorage.setItem("chat_thread_id", "thread-main");
+      const { result } = renderHook(useChatSidebar, {
+        wrapper: ChatSidebarProvider,
+      });
+      expect(result.current.threadId).not.toBe("thread-main");
+      expect(localStorage.getItem("chat_thread_id")).toBe(
+        result.current.threadId
+      );
+    });
+
     it("generates unique thread ID when localStorage is empty", () => {
       // Create a test component to access the context
       function TestComponent() {
@@ -87,7 +145,7 @@ describe("ChatSidebarProvider", () => {
     });
 
     it("reuses existing thread ID from localStorage", () => {
-      const existingId = "thread-existing-123";
+      const existingId = "thread-14fe54ca-846b-4386-8793-018c5a42790a";
       localStorage.setItem("chat_thread_id", existingId);
 
       function TestComponent() {

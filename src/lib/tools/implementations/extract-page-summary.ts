@@ -13,7 +13,8 @@ const MOCK_SUMMARY =
 
 export const extractPageSummary = tool<
   ExtractPageSummaryInput,
-  ExtractPageSummaryResponse
+  ExtractPageSummaryResponse,
+  Record<string, unknown>
 >({
   description: "Summarize the active page content for quick recaps.",
   inputSchema: extractPageSummaryInputSchema,

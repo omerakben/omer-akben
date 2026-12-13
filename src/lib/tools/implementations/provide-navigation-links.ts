@@ -10,7 +10,8 @@ import {
 
 export const provideNavigationLinks = tool<
   ProvideNavigationLinksInput,
-  ProvideNavigationLinksResponse
+  ProvideNavigationLinksResponse,
+  Record<string, unknown>
 >({
   description:
     "Provide clickable navigation buttons for visitors to move between portfolio sections or external resources.",

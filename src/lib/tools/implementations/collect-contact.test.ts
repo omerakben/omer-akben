@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { collectContact } from "./collect-contact";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
+import { collectContact } from "@/lib/tools/implementations/collect-contact";
+import { requestIpKey } from "@/lib/request-quota";
 
 // Mock dependencies
 vi.mock("@/lib/email/validation", () => ({
@@ -12,6 +13,7 @@ vi.mock("@/lib/log", () => ({
 
 vi.mock("@/lib/rate-limit", () => ({
   checkContactRateLimit: vi.fn(),
+  reserveContactEmail: vi.fn(),
 }));
 
 vi.mock("@/lib/redis/contact-storage", () => ({
@@ -23,13 +25,15 @@ vi.mock("@/lib/email/send-zoom-link", () => ({
   sendZoomLinkEmail: vi.fn(),
 }));
 
+import { sendZoomLinkEmail } from "@/lib/email/send-zoom-link";
 import { validateContactEmail } from "@/lib/email/validation";
-import { checkContactRateLimit } from "@/lib/rate-limit";
+import { checkContactRateLimit, reserveContactEmail } from "@/lib/rate-limit";
 import { saveContactToRedis } from "@/lib/redis/contact-storage";
 
 // Helper to create minimal valid ToolCallOptions for testing
 const createTestOptions = () => ({
   toolCallId: "test-call-id",
+  context: { contactIpKey: requestIpKey(new Headers({ "x-real-ip": "192.0.2.7" })) },
   messages: [],
 });
 
@@ -47,8 +51,16 @@ describe("collectContact", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    // Set environment variable for tests
-    process.env.OMER_ZOOM_LINK = mockZoomLink;
+    vi.mocked(reserveContactEmail).mockResolvedValue(true);
+    vi.mocked(sendZoomLinkEmail).mockResolvedValue({
+      success: true,
+      messageId: "msg_abc123",
+    });
+    vi.stubEnv("OMER_ZOOM_LINK", mockZoomLink);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe("Email Validation", () => {
@@ -60,9 +72,9 @@ describe("collectContact", () => {
 
       const result = await collectContact.execute!(
         {
-        ...validInput,
-        email: "invalid-email",
-      },
+          ...validInput,
+          email: "invalid-email",
+        },
         createTestOptions()
       );
 
@@ -81,9 +93,9 @@ describe("collectContact", () => {
 
       const result = await collectContact.execute!(
         {
-        ...validInput,
-        email: "test@tempmail.com",
-      },
+          ...validInput,
+          email: "test@tempmail.com",
+        },
         createTestOptions()
       );
 
@@ -98,16 +110,10 @@ describe("collectContact", () => {
       vi.mocked(checkContactRateLimit).mockResolvedValue(true);
       vi.mocked(saveContactToRedis).mockResolvedValue(undefined);
 
-      // Mock dynamic import
-      const mockSendEmail = vi.fn().mockResolvedValue({
-        success: true,
-        messageId: "msg_123",
-      });
-      vi.doMock("@/lib/email/send-zoom-link", () => ({
-        sendZoomLinkEmail: mockSendEmail,
-      }));
-
-      const result = await collectContact.execute!(validInput, createTestOptions());
+      const result = await collectContact.execute!(
+        validInput,
+        createTestOptions()
+      );
 
       const data = result as { success: boolean };
       expect(data.success).toBe(true);
@@ -120,23 +126,72 @@ describe("collectContact", () => {
       vi.mocked(validateContactEmail).mockReturnValue({ valid: true });
     });
 
+    it("shares the recipient quota across requests without storing raw email in the quota key", async () => {
+      vi.mocked(checkContactRateLimit).mockImplementation(async key => key.startsWith("ip:"));
+      for (const email of [
+        "John@example.com",
+        "john@example.com",
+        "jane@example.com",
+      ]) {
+        await collectContact.execute!(
+          { ...validInput, email },
+          { ...createTestOptions(), toolCallId: email }
+        );
+      }
+      const keys = vi
+        .mocked(checkContactRateLimit)
+        .mock.calls.map(([key]) => key)
+        .filter((key) => !key.startsWith("ip:"));
+      expect(reserveContactEmail).not.toHaveBeenCalled();
+      expect(keys[0]).toMatch(/^[a-f0-9]{64}$/);
+      expect(keys[0]).toBe(keys[1]);
+      expect(keys[0]).not.toBe(keys[2]);
+    });
+
     it("should enforce rate limit per email/IP", async () => {
       vi.mocked(checkContactRateLimit).mockResolvedValue(false);
 
-      const result = await collectContact.execute!(validInput, createTestOptions());
+      const result = await collectContact.execute!(
+        validInput,
+        createTestOptions()
+      );
 
       const data = result as { success: boolean; error?: string };
       expect(data.success).toBe(false);
       expect(data.error).toContain("Contact collection limit reached");
-      expect(checkContactRateLimit).toHaveBeenCalled();
+      expect(checkContactRateLimit).toHaveBeenCalledExactlyOnceWith(
+        expect.stringMatching(/^ip:[a-f0-9]{64}$/)
+      );
+      expect(reserveContactEmail).not.toHaveBeenCalled();
       expect(saveContactToRedis).not.toHaveBeenCalled();
+    });
+
+    it("checks the global ceiling last and blocks storage and email when full", async () => {
+      vi.mocked(checkContactRateLimit).mockResolvedValue(true);
+      vi.mocked(reserveContactEmail).mockResolvedValue(false);
+      const result = await collectContact.execute!(validInput, createTestOptions());
+      expect(result).toMatchObject({ success: false });
+      expect(checkContactRateLimit).toHaveBeenCalledTimes(2);
+      expect(checkContactRateLimit).toHaveBeenCalledBefore(reserveContactEmail);
+      expect(saveContactToRedis).not.toHaveBeenCalled();
+      expect(sendZoomLinkEmail).not.toHaveBeenCalled();
+    });
+
+    it("does not send when quota checks fail", async () => {
+      vi.mocked(checkContactRateLimit).mockRejectedValueOnce(new Error("Unavailable"));
+      const result = await collectContact.execute!(validInput, createTestOptions());
+      expect(result).toMatchObject({ success: false });
+      expect(sendZoomLinkEmail).not.toHaveBeenCalled();
     });
 
     it("should allow contact collection within rate limit", async () => {
       vi.mocked(checkContactRateLimit).mockResolvedValue(true);
       vi.mocked(saveContactToRedis).mockResolvedValue(undefined);
 
-      const result = await collectContact.execute!(validInput, createTestOptions());
+      const result = await collectContact.execute!(
+        validInput,
+        createTestOptions()
+      );
 
       const data = result as { success: boolean };
       expect(data.success).toBe(true);
@@ -169,11 +224,27 @@ describe("collectContact", () => {
       );
     });
 
+    it("does not claim success when both storage and delivery fail", async () => {
+      vi.mocked(saveContactToRedis).mockRejectedValueOnce(
+        new Error("Storage failed")
+      );
+      vi.mocked(sendZoomLinkEmail).mockResolvedValueOnce({ success: false });
+      expect(
+        await collectContact.execute!(validInput, createTestOptions())
+      ).toMatchObject({
+        success: false,
+        error: expect.stringContaining("contact page"),
+      });
+    });
+
     it("should handle Redis storage errors gracefully", async () => {
       const mockError = new Error("Redis connection failed");
       vi.mocked(saveContactToRedis).mockRejectedValue(mockError);
 
-      const result = await collectContact.execute!(validInput, createTestOptions());
+      const result = await collectContact.execute!(
+        validInput,
+        createTestOptions()
+      );
 
       // Should still succeed even if storage fails (graceful degradation)
       const data = result as { success: boolean };
@@ -189,35 +260,26 @@ describe("collectContact", () => {
     });
 
     it("should send Zoom link email on success", async () => {
-      const mockSendEmail = vi.fn().mockResolvedValue({
+      const result = await collectContact.execute!(
+        validInput,
+        createTestOptions()
+      );
+      expect(sendZoomLinkEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ to: validInput.email })
+      );
+      expect(result).toMatchObject({
         success: true,
-        messageId: "msg_abc123",
+        data: { emailSent: true, messageId: "msg_abc123" },
       });
-
-      // Mock the dynamic import
-      vi.doMock("@/lib/email/send-zoom-link", () => ({
-        sendZoomLinkEmail: mockSendEmail,
-      }));
-
-      const result = await collectContact.execute!(validInput, createTestOptions());
-
-      const data = result as {
-        success: boolean;
-        emailSent?: boolean;
-        message?: string;
-        messageId?: string;
-      };
-      expect(data.success).toBe(true);
-      // Note: emailSent may be false due to dynamic import mocking limitations
     });
 
     it("should handle email service unavailability gracefully", async () => {
-      // Mock dynamic import to throw error
-      vi.doMock("@/lib/email/send-zoom-link", () => {
-        throw new Error("Email service not available");
-      });
+      vi.mocked(sendZoomLinkEmail).mockResolvedValue({ success: false });
 
-      const result = await collectContact.execute!(validInput, createTestOptions());
+      const result = await collectContact.execute!(
+        validInput,
+        createTestOptions()
+      );
 
       const response = result as { success: boolean; data?: unknown };
       expect(response.success).toBe(true);
@@ -227,16 +289,17 @@ describe("collectContact", () => {
           message?: string;
         };
         expect(data.emailSent).toBe(false);
-        expect(data.message).toContain(
-          "Contact saved! I will have Omer reach out"
-        );
+        expect(data.message).toContain("Your contact details were saved");
       }
     });
 
     it("should include Zoom link in response", async () => {
       vi.mocked(saveContactToRedis).mockResolvedValue(undefined);
 
-      const result = await collectContact.execute!(validInput, createTestOptions());
+      const result = await collectContact.execute!(
+        validInput,
+        createTestOptions()
+      );
 
       const response = result as { success: boolean; data?: unknown };
       expect(response.success).toBe(true);
@@ -255,7 +318,10 @@ describe("collectContact", () => {
     });
 
     it("should return success response with all required fields", async () => {
-      const result = await collectContact.execute!(validInput, createTestOptions());
+      const result = await collectContact.execute!(
+        validInput,
+        createTestOptions()
+      );
 
       const response = result as { success: boolean; data?: unknown };
       expect(response.success).toBe(true);
@@ -269,7 +335,10 @@ describe("collectContact", () => {
     });
 
     it("should return appropriate message based on email status", async () => {
-      const result = await collectContact.execute!(validInput, createTestOptions());
+      const result = await collectContact.execute!(
+        validInput,
+        createTestOptions()
+      );
 
       const response = result as { success: boolean; data?: unknown };
       expect(response.success).toBe(true);
@@ -298,7 +367,10 @@ describe("collectContact", () => {
         purpose: "other" as const,
       };
 
-      const result = await collectContact.execute!(minimalInput, createTestOptions());
+      const result = await collectContact.execute!(
+        minimalInput,
+        createTestOptions()
+      );
 
       const data = result as { success: boolean };
       expect(data.success).toBe(true);
@@ -312,7 +384,10 @@ describe("collectContact", () => {
     });
 
     it("should handle all optional fields", async () => {
-      const result = await collectContact.execute!(validInput, createTestOptions());
+      const result = await collectContact.execute!(
+        validInput,
+        createTestOptions()
+      );
 
       const data = result as { success: boolean };
       expect(data.success).toBe(true);

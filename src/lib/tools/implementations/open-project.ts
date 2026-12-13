@@ -11,7 +11,11 @@ import {
   projectDetailSchema,
 } from "@/lib/tools/zod-schemas";
 
-export const openProject = tool<OpenProjectInput, OpenProjectResponse>({
+export const openProject = tool<
+  OpenProjectInput,
+  OpenProjectResponse,
+  Record<string, unknown>
+>({
   description: "Retrieve project details by slug for deep dives.",
   inputSchema: openProjectInputSchema,
   outputSchema: openProjectResponseSchema,

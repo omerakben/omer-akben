@@ -37,7 +37,7 @@ export async function sendZoomLinkEmail({
     // Dynamic imports to avoid build-time static analysis of react-email
     // Next.js incorrectly detects Html from react-email as next/document Html
     const { render } = await import("react-email");
-    const { ZoomLinkEmail } = await import("./templates/ZoomLinkEmail");
+    const { ZoomLinkEmail } = await import("@/lib/email/templates/ZoomLinkEmail");
 
     // Render email template
     const emailHtml = await render(
@@ -63,13 +63,13 @@ export async function sendZoomLinkEmail({
     });
 
     if (error) {
-      console.error("[Resend] Email send failed:", error);
+      console.error("[Resend] Email send failed:", error.name);
       return { success: false, error: error.message };
     }
 
     return { success: true, messageId: data?.id };
   } catch (error) {
-    console.error("[Resend] Unexpected error:", error);
+    console.error("[Resend] Unexpected error:", error instanceof Error ? error.name : "Unknown");
     return {
       success: false,
       error:
