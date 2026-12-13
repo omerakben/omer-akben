@@ -1,4 +1,4 @@
-import { fragmentShader } from "@/lib/twin-eclipse-shader";
+import { eclipsePalette, fragmentShader } from "@/lib/twin-eclipse-shader";
 import { createBuffer, createShaderProgram } from "@/lib/webgl-utils";
 
 const vertexShader = `
@@ -11,6 +11,20 @@ const vertexShader = `
 `;
 
 function createPainter(gl: WebGLRenderingContext) {
+  // The palette is fixed across themes. Only the daylight uniform changes.
+  const styles = getComputedStyle(document.documentElement);
+  const colors = Object.entries(eclipsePalette).map(([name, token]) => ({
+    name,
+    rgb: styles.getPropertyValue(token).trim().split(/\s+/).map(Number),
+  }));
+  if (
+    colors.some(
+      ({ rgb }) => rgb.length !== 3 || !rgb.every((v) => v >= 0 && v <= 1)
+    )
+  ) {
+    return null;
+  }
+
   const program = createShaderProgram(gl, vertexShader, fragmentShader);
   if (!program) return null;
   const quad = createBuffer(
@@ -29,6 +43,7 @@ function createPainter(gl: WebGLRenderingContext) {
   gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
 
   const uniform = (name: string) => gl.getUniformLocation(program, name);
+  for (const { name, rgb } of colors) gl.uniform3fv(uniform(name), rgb);
   const time = uniform("time");
   const day = uniform("day");
   const diam = uniform("diam");

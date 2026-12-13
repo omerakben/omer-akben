@@ -61,6 +61,12 @@ describe("Twin Eclipse markup", () => {
 });
 
 function studio(reduced = false) {
+  const readToken = vi.fn(() => "0.1 0.2 0.3");
+  vi.spyOn(window, "getComputedStyle").mockReturnValue(
+    Object.assign(document.createElement("div").style, {
+      getPropertyValue: readToken,
+    })
+  );
   const gl = {
     VERTEX_SHADER: 1,
     FRAGMENT_SHADER: 2,
@@ -86,6 +92,7 @@ function studio(reduced = false) {
     getUniformLocation: vi.fn((_, name: string) => name),
     uniform1f: vi.fn(),
     uniform2f: vi.fn(),
+    uniform3fv: vi.fn(),
     uniform1i: vi.fn(),
     viewport: vi.fn(),
     drawArrays: vi.fn(),
@@ -156,10 +163,34 @@ function studio(reduced = false) {
     show(true);
     return { target, show, setWidth, detach };
   }
-  return { gl, drawImage, getContext, motion, frames, tick, mount };
+  return { gl, drawImage, getContext, readToken, motion, frames, tick, mount };
 }
 
 describe("shared Twin Eclipse renderer", () => {
+  it("binds the CSS palette once per program, outside the animation loop", () => {
+    const { gl, mount, tick, readToken } = studio();
+    const mark = mount(64);
+    const reads = readToken.mock.calls.length;
+    tick(0);
+    tick(500);
+    mark.detach();
+    expect(readToken).toHaveBeenCalledWith("--eclipse-ice");
+    expect(gl.uniform3fv).toHaveBeenCalledWith("ice", [0.1, 0.2, 0.3]);
+    expect(readToken).toHaveBeenCalledTimes(reads);
+    expect(gl.uniform3fv).toHaveBeenCalledTimes(reads);
+  });
+
+  it("keeps the poster when a palette token is missing", () => {
+    const { gl, mount, frames, readToken } = studio();
+    readToken.mockReturnValueOnce("");
+    const mark = mount(72, true);
+    const scheduled = frames.size;
+    mark.detach();
+    expect(scheduled).toBe(0);
+    expect(gl.drawArrays).not.toHaveBeenCalled();
+    expect(mark.target).not.toHaveAttribute("data-live");
+  });
+
   it("uses the hybrid shader on centered Y-up vertices", () => {
     const { gl, mount, tick } = studio();
     const core = mount(72, true);

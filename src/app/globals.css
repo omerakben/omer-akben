@@ -107,6 +107,25 @@
   --synth-cyan: #38bdf8;
   --synth-emerald: #10b981;
   --synth-dot: rgba(255, 255, 255, 0.1);
+  /* Twin Eclipse uses normalized sRGB channels. The shader blends the two
+     light levels continuously while the UI switches contrast palettes. */
+  --eclipse-ice: 0.77 0.98 1;
+  --eclipse-mint: 0.08 1 0.76;
+  --eclipse-glass-base: 0.007 0.018 0.046;
+  --eclipse-strip-light: 0.66 0.85 1;
+  --eclipse-mint-night: 0.006 1 0.765;
+  --eclipse-mint-day: 0.012 0.85 1;
+  --eclipse-cobalt-night: 0.15 0.27 1;
+  --eclipse-cobalt-day: 0.14 0.24 0.92;
+  --eclipse-reflection: 0.62 0.88 1;
+  --eclipse-rim-mint: 0.021 0.99 0.81;
+  --eclipse-rim-cobalt: 0.045 0.3 1;
+  --eclipse-disc-base: 0.006 0.012 0.041;
+  --eclipse-flare-tint: 0.18 0.78 1;
+  --eclipse-star: 1 0.985 0.963;
+  --eclipse-comparison-glass: 0.13 0.58 1;
+  --eclipse-day-lift: 0.027 0.049 0.115;
+
   /* Canvas wave crest: volt on dark surfaces, ink on paper (volt is ~1.6:1 there) */
   --wave-crest: var(--synth-volt);
   --badge-orange: #c23800;

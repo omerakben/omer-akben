@@ -1,11 +1,30 @@
-// Astra × Ozzy, Twin Eclipse. Original hybrid.glsl from the approved motion study.
+// Astra × Ozzy, Twin Eclipse. Approved hybrid.glsl with the study palette supplied by CSS.
+export const eclipsePalette = {
+  ice: "--eclipse-ice",
+  mint: "--eclipse-mint",
+  glassBase: "--eclipse-glass-base",
+  stripLight: "--eclipse-strip-light",
+  mintNight: "--eclipse-mint-night",
+  mintDay: "--eclipse-mint-day",
+  cobaltNight: "--eclipse-cobalt-night",
+  cobaltDay: "--eclipse-cobalt-day",
+  reflection: "--eclipse-reflection",
+  rimMint: "--eclipse-rim-mint",
+  rimCobalt: "--eclipse-rim-cobalt",
+  discBase: "--eclipse-disc-base",
+  flareTint: "--eclipse-flare-tint",
+  star: "--eclipse-star",
+  comparisonGlass: "--eclipse-comparison-glass",
+  dayLift: "--eclipse-day-lift",
+} as const;
+
 export const fragmentShader = `precision highp float;
 varying vec2 uv;
 uniform float time,energy,day,diam,texels;
 uniform int style;
 uniform vec2 mouse;
 const float TAU=6.283185307;
-const vec3 ice=vec3(.77,.98,1.),blue=vec3(.09,.32,1.), mint=vec3(.08,1.,.76);
+uniform vec3 ${Object.keys(eclipsePalette).join(", ")};
 float amp,dt,px,tiny,detail;
 mat2 spin(float a){float s=sin(a),c=cos(a);return mat2(c,s,-s,c);}
 float sat(float v){return clamp(v,0.,1.);}
@@ -17,10 +36,10 @@ vec3 sphere(vec2 p){return vec3(p,sqrt(max(.00001,1.-dot(p,p))));}
 vec3 glass(vec2 p,vec3 tint){
  vec3 n=sphere(p);float r=length(p);
  float fr=pow(1.-n.z,2.35);
- vec3 col=vec3(.007,.018,.046)+tint*(.018+.15*fr+.078*shine(n,vec3(-.6,.8,.12),5.));
+ vec3 col=glassBase+tint*(.018+.15*fr+.078*shine(n,vec3(-.6,.8,.12),5.));
  vec3 refl=reflect(vec3(0.,0.,-1.),n);
  float strip=bell((refl.y-.79+.22*refl.x+.17*mouse.x)/.108)*smoothstep(-.2,.66,refl.z)*(1.-smoothstep(-.3,.5,refl.x));
- col+=vec3(.66,.85,1.)*.28*strip;
+ col+=stripLight*.28*strip;
  col+=tint*(.18+.3*day)*halo(r-.969,.014);
  col+=ice*.68*shine(n,vec3(-.44+.15*mouse.x,.68+.12*mouse.y,.61),158.);
  col+=ice*.23*shine(n,vec3(.41,-.87,.22),28.);
@@ -51,8 +70,8 @@ vec3 liquid(vec2 q,float a,float scale,vec2 lightPos,out float dist){
  n.xy+=vec2(.084*sin(7.*q.y+2.*a),.105*sin(6.*q.x-2.*a));
  n=normalize(n);
  float blend=smoothstep(-.224,.225,q.x+.109*sin(4.1*q.y+a)+.035*wave);
- vec3 teal=mix(vec3(.006,1.,.765),vec3(.012,.85,1.),day);
- vec3 cobalt=mix(vec3(.15,.27,1.),vec3(.14,.24,.92),day);
+ vec3 teal=mix(mintNight,mintDay,day);
+ vec3 cobalt=mix(cobaltNight,cobaltDay,day);
  vec3 tint=mix(teal,cobalt,blend);
 
  vec3 coat=tint*(.29+.31*n.z+.4*shine(n,vec3(.28,-.65,.31),5.));
@@ -62,7 +81,7 @@ vec3 liquid(vec2 q,float a,float scale,vec2 lightPos,out float dist){
  float caustic=bell((dot(rr.xy,l)-.79-.123*cos(5.*rr.z+2.*a))/.104);
  coat+=mix(tint,ice,.46)*caustic*(.18+.14*joined)*smoothstep(-.49,.49,rr.z)*detail;
  float reflectLight=shine(n,vec3(l*.82,.69),18.);
- coat+=vec3(.62,.88,1.)*reflectLight*(.37+.45*joined);
+ coat+=reflection*reflectLight*(.37+.45*joined);
  coat+=ice*shine(n,vec3(l,.34),29.)*(.33+.42*joined);
  coat+=tint*(.56*halo(d,.048)+.27*bell(length(q)/.15)*joined);
  coat+=mix(tint,ice,.42)*rim*.74;
@@ -86,14 +105,14 @@ vec3 eclipse(vec2 p,float a,bool hybrid) {
  float disk=smoothstep(-px,px,d);
  vec3 shell=glass(p,mint)*.61;
  float rays=.51+.20*sin(25.*angle+2.*sin(angle*7.)+2.*a)+.16*sin(41.*angle-a)+.082*sin(92.*angle+3.*a);
- vec3 hue=mix(vec3(.021,.99,.81),vec3(.045,.30,1.),sat(.43+.48*cos(angle+1.96)+day*.3));
+ vec3 hue=mix(rimMint,rimCobalt,sat(.43+.48*cos(angle+1.96)+day*.3));
  float intensity=.65+.33*total;
  vec3 corona=hue*halo(edge,.091)*(.57+.46*rays*detail)*intensity;
  corona+=hue*halo(edge,.048)*(.43+.15*total);
  corona+=mix(hue,ice,.62)*halo(edge,.012+.007*tiny)*(.73+.26*total);
  corona+=hue*(1.-smoothstep(-.009,.008+px,edge))*(.44+.61*halo(d,.044)+.105*sin(angle*13.+2.*a));
  corona+=ice*halo(d,.011)*(1.-smoothstep(.01,.04,edge));
- vec3 night=vec3(.006,.012,.041)+hue*.185*halo(d,.045);
+ vec3 night=discBase+hue*.185*halo(d,.045);
  vec3 field=mix(night,shell+corona,disk);
  if(hybrid){
   float dist;
@@ -106,8 +125,7 @@ vec3 eclipse(vec2 p,float a,bool hybrid) {
  }
  vec2 q=spin(-.21)*(p-dir*rad);
  float flare=.47+.5*total*total;
- field+=vec3(.18,.78,1.)*bell(length(q)/(.132+.062*flare))*.58;
- vec3 star=vec3(1.,.985,.963);
+ field+=flareTint*bell(length(q)/(.132+.062*flare))*.58;
  float s=.092+.074*flare;
  field+=star*1.73*bell(length(q)/(.032+.022*flare+.094*tiny));
  field+=star*detail*(halo(q.x,.006)*halo(q.y,s)+halo(q.y,.005)*halo(q.x,s*1.45))*1.31;
@@ -122,10 +140,10 @@ void main(){
  amp=energy;dt=time;vec3 col;
  if(style==1){
   float dist;
-  col=glass(p,vec3(.13,.58,1.))+.96*liquid(p-.055*mouse,a,1.,vec2(.68,.73),dist);
+  col=glass(p,comparisonGlass)+.96*liquid(p-.055*mouse,a,1.,vec2(.68,.73),dist);
  }else col=eclipse(p,a,style==2);
  col=mix(col,vec3(.94*col.r+.056*col.g,.68*col.g+.24*col.r,col.b+.19*col.g),day);
- col+=vec3(.027,.049,.115)*day;
+ col+=dayLift*day;
  col+=ice*halo(r-.976,.007)*(.26+.13*day)*(.68-.32*p.x+.22*p.y);
  col+=.011*(hash(floor(gl_FragCoord.xy))-.5);
  gl_FragColor=vec4(clamp(col,0.,1.),1.-smoothstep(1.-px*1.35,1.,r));
