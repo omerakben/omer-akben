@@ -1,4 +1,4 @@
-import { expect, test } from "@/test-utils/playwright-chat";
+import { expect, openHomeWithSavedPin, test } from "@/test-utils/playwright-chat";
 import type { Locator } from "@playwright/test";
 
 test.use({ reducedMotion: "reduce" });
@@ -31,14 +31,7 @@ for (const { width, pinned, compact } of [
     page,
   }) => {
     await page.setViewportSize({ width, height: 945 });
-    await page.addInitScript(
-      (initialWidth) => {
-        localStorage.setItem("sidebar_pinned", "true");
-        localStorage.setItem("sidebar_width", String(initialWidth));
-      },
-      pinned === 790 ? 520 : pinned
-    );
-    await page.goto("/");
+    await openHomeWithSavedPin(page, pinned === 790 ? 520 : pinned);
     const dialog = page.getByRole("dialog", { name: "Chat with AI Ozzy" });
     await expect(dialog).toHaveAttribute("aria-modal", "false");
     const viewport = await page.evaluate(
@@ -128,11 +121,7 @@ test("the compact menu hands focus to Ozzy when a pin becomes a mobile overlay",
   page,
 }) => {
   await page.setViewportSize({ width: 1226, height: 945 });
-  await page.addInitScript(() => {
-    localStorage.setItem("sidebar_pinned", "true");
-    localStorage.setItem("sidebar_width", "790");
-  });
-  await page.goto("/");
+  await openHomeWithSavedPin(page, 790);
   const chat = page.getByRole("dialog", { name: "Chat with AI Ozzy" });
   await expect(chat).toHaveAttribute("aria-modal", "false");
   await page.getByRole("button", { name: "Open menu" }).click();

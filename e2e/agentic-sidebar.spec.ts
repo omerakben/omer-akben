@@ -1,4 +1,4 @@
-import { expect, test } from "@/test-utils/playwright-chat";
+import { expect, openHomeWithSavedPin, test } from "@/test-utils/playwright-chat";
 import type { Page } from "@playwright/test";
 
 test.describe("Agentic Sidebar - Core Functionality", () => {
@@ -83,11 +83,7 @@ test.describe("Ozzy saved pin across viewport changes", () => {
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
 
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript((width) => {
-      localStorage.setItem("sidebar_pinned", "true");
-      localStorage.setItem("sidebar_width", String(width));
-    }, savedWidth);
-    await page.goto("/");
+    await openHomeWithSavedPin(page, savedWidth);
     await expect(page.getByRole("button", { name: /Open AI Ozzy chat/ })).toBeEnabled();
   });
 

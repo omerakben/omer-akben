@@ -1,5 +1,16 @@
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
+
+/** Restore the pin before measuring the layout or dragging the divider. */
+export async function openHomeWithSavedPin(page: Page, width: number) {
+  await page.addInitScript((savedWidth) => {
+    localStorage.setItem("sidebar_pinned", "true");
+    localStorage.setItem("sidebar_width", String(savedWidth));
+  }, width);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.waitForSelector(".animate-spin", { state: "detached", timeout: 10000 });
+  await page.waitForTimeout(500);
+}
 
 /** UI contracts only: provider quality and Redis persistence need separate integration tests. */
 export const test = base.extend({
