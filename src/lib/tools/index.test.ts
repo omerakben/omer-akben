@@ -1,3 +1,5 @@
+import { statSync } from "node:fs";
+import { RESUME } from "@/lib/constants";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -39,6 +41,22 @@ describe("tool registry", () => {
       [...EXPECTED_TOOL_IDS].sort()
     );
     expect(mastraToolList).toHaveLength(EXPECTED_TOOL_IDS.length);
+  });
+
+  it("only offers the current site PDF to Ozzy", async () => {
+    const result = await aiToolRegistry.download_resume.execute?.(
+      { format: "resume" },
+      { toolCallId: "test", messages: [], context: {} }
+    );
+    expect(result).toEqual({
+      success: true,
+      data: {
+        url: RESUME.path,
+        filename: RESUME.filename,
+        size: statSync("public" + RESUME.path).size,
+        format: "pdf",
+      },
+    });
   });
 
   it("should execute navigation tool without network round trip", async () => {

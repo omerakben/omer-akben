@@ -318,3 +318,32 @@ neutral on every desktop route and every brightness mode on six mobile
 routes (Contact, Recruiter, Status, Privacy, Terms and Elon AI). No violations
 were reported for the selected WCAG 2.0 and 2.1 A/AA tags. The local evidence
 is in `work/monday/routes.json`.
+
+### Live-preview follow-up
+
+On the first preview, `3477c23`, ten synthetic Ozzy turns streamed to
+completion. The final follow-up recalled the requested label and two projects.
+A separate thread did not recall the label. The introductory answer used
+Omer's voice, one example mixed pre-TUEL and later roles, and the generated
+résumé link selected the Drive viewer. The prompts now use the career dates,
+distinguish the assistant from the founder, and avoid attributing exam
+outcomes to the product. The meeting email and the assistant use the site PDF.
+
+The preview editor returned HTTP 503. Seven new cases reproduced that status
+with the real AI SDK validator and a mock model. Separating application
+instructions from the visitor's draft made all seven reach the model.
+The SDK now requests that providers disable storage of the edited draft.
+
+Following the `html` guide, successful résumé tool results get a native
+download link even if the assistant only writes a sentence. A matching
+Markdown link suppresses a duplicate. A fixture exercised both reply shapes
+in each brightness mode at widths 390 and 1280. All 16 dialog scans found
+one download per reply, no browser errors and no axe findings in the selected
+WCAG tags. The real local download matched the 129,384-byte public PDF.
+
+The follow-up passed lint, types, 911 tests in 82 files, the 46-page build,
+five size budgets and 129 production-build browser tests. Both audits were
+clear. Projects now measures 11.11 kB. The other four sizes were unchanged.
+See `work/monday/pdf-check.json`, `editor-before.log`, `editor-after.log`
+and the `*.verified.*` logs. Timing measurements above concern the first
+candidate. The follow-up did not repeat field or performance measurements.

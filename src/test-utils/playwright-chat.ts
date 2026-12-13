@@ -1,3 +1,4 @@
+import { RESUME_DOWNLOAD } from "@/lib/constants";
 import { test as base, expect, type Page } from "@playwright/test";
 import {
   createUIMessageStream,
@@ -51,9 +52,10 @@ export async function stubFollowups(page: Page) {
 }
 
 /** UI contracts only: provider quality and Redis persistence need separate integration tests. */
-export const test = base.extend<{ navigationTool: boolean }>({
+export const test = base.extend<{ navigationTool: boolean; resumeTool: boolean }>({
   navigationTool: [false, { option: true }],
-  page: async ({ page, navigationTool }, runFixture) => {
+  resumeTool: [false, { option: true }],
+  page: async ({ page, navigationTool, resumeTool }, runFixture) => {
     // Match history to the real client-supplied thread ID and isolate it per test.
     const history = new Map<string, UIMessage[]>();
     await page.route(/\/api\/chat(?:\?|$)/, async (route) => {
@@ -91,6 +93,19 @@ export const test = base.extend<{ navigationTool: boolean }>({
               ).join("\n\n"),
           });
           writer.write({ type: "text-end", id: "answer" });
+          if (resumeTool) {
+            writer.write({
+              type: "tool-input-available",
+              toolCallId: "resume",
+              toolName: "download_resume",
+              input: { format: "resume" },
+            });
+            writer.write({
+              type: "tool-output-available",
+              toolCallId: "resume",
+              output: { success: true, data: RESUME_DOWNLOAD },
+            });
+          }
           if (navigationTool) {
             writer.write({
               type: "tool-input-available",

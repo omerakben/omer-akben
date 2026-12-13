@@ -1,4 +1,4 @@
-import type { TextEditorOperation } from "./schemas";
+import type { TextEditorOperation } from "@/lib/text-editor/schemas";
 
 /**
  * System prompts for each text editing operation
@@ -86,28 +86,18 @@ export function getSystemPrompt(operation: TextEditorOperation): string {
   return OPERATION_PROMPTS[operation];
 }
 
-/**
- * Build OpenAI messages array for text editing
- */
-export function buildEditingMessages(
+// Keep app instructions separate from visitor-provided content. AI SDK 7
+// rejects system messages supplied in the conversation by default.
+export function buildEditingPrompt(
   text: string,
   operation: TextEditorOperation,
-  customPrompt?: string
-): Array<{ role: "system" | "user"; content: string }> {
-  const systemPrompt = getSystemPrompt(operation);
-
-  if (operation === "custom" && customPrompt) {
-    return [
-      { role: "system", content: systemPrompt },
-      {
-        role: "user",
-        content: `Instructions: ${customPrompt}\n\nText to transform:\n${text}`,
-      },
-    ];
-  }
-
-  return [
-    { role: "system", content: systemPrompt },
-    { role: "user", content: text },
-  ];
+  customPrompt?: string,
+) {
+  return {
+    instructions: getSystemPrompt(operation),
+    prompt:
+      operation === "custom" && customPrompt
+        ? `Instructions: ${customPrompt}\n\nText to transform:\n${text}`
+        : text,
+  };
 }

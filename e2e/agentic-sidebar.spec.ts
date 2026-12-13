@@ -341,6 +341,30 @@ test.describe("Agentic Sidebar - Navigation Links", () => {
   });
 });
 
+test.describe("Ozzy résumé delivery", () => {
+  test.use({ resumeTool: true });
+
+  test("offers a real PDF download from a streamed résumé tool result", async ({ page }) => {
+    await visitWithOzzy(page);
+    const dialog = ozzyDialog(page);
+    await dialog.getByRole("button", { name: "Pin sidebar", exact: true }).click();
+    await sendOzzyMessage(page, "Can I have a direct link to the résumé PDF?");
+    const link = dialog.locator(".chat-message").getByRole("link", { name: "Download résumé (PDF)" });
+    await expect(link).toHaveCount(1);
+    const slider = page.getByRole("banner").getByRole("slider");
+    for (const key of ["Home", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "a"]) {
+      await slider.press(key);
+      await expect(link).toBeVisible();
+    }
+    const download = page.waitForEvent("download");
+    await link.click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("Omer_Akben_Resume.pdf");
+    expect(await file.failure()).toBeNull();
+    await expect(dialog).toBeVisible();
+  });
+});
+
 test.describe("Agentic Sidebar - Accessibility", () => {
   test.beforeEach(async ({ page }) => {
     await visitHydrated(page);

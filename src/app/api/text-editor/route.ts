@@ -1,7 +1,7 @@
 import { requestIpKey } from "@/lib/request-quota";
 import { FALLBACK_MODEL, PRIMARY_NON_REASONING_MODEL } from "@/lib/ai/model-config";
 import { textEditorRateLimit } from "@/lib/rate-limit";
-import { buildEditingMessages } from "@/lib/text-editor/prompts";
+import { buildEditingPrompt } from "@/lib/text-editor/prompts";
 import {
   textEditorRequestSchema,
   type TextEditorError,
@@ -72,14 +72,15 @@ export async function POST(
       ...(process.env.XAI_API_KEY ? [xai(PRIMARY_NON_REASONING_MODEL)] : []),
       ...(process.env.OPENAI_API_KEY ? [openai.chat(FALLBACK_MODEL)] : []),
     ];
-    const messages = buildEditingMessages(text, operation, customPrompt);
+    const input = buildEditingPrompt(text, operation, customPrompt);
     let editedText = "";
 
     for (const model of models) {
       try {
         const result = await generateText({
           model,
-          messages,
+          ...input,
+          providerOptions: { xai: { store: false }, openai: { store: false } },
           temperature: 0.3,
           maxOutputTokens: 1000,
           maxRetries: 0,

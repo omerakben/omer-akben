@@ -82,6 +82,7 @@ describe("POST /api/text-editor", () => {
     expect(response.status).toBe(200);
     expect(generate).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       model: primary, maxOutputTokens: 1000, maxRetries: 0,
+      providerOptions: { xai: { store: false }, openai: { store: false } },
     }));
   });
 

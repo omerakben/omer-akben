@@ -4,8 +4,6 @@
  * Comprehensive resume information including experience, education, and certifications.
  * Dynamically imports from facts.ts for single source of truth.
  * Used by OZZY Unified Agent and Coordinator when resume questions are detected.
- *
- * Token budget: ~30,000 tokens
  */
 
 import { facts } from "@/data/facts";
@@ -62,71 +60,6 @@ ${facts.certifications
 `
   )
   .join("\n")}
-
-# AVAILABLE RESOURCES & DOWNLOADS
-
-## Resume Format
-We have a single professional resume (unified format):
-
-**Professional Resume (PDF)** - Comprehensive 2-page resume
-   - File: Omer_Akben_Resume.pdf
-   - Size: 126KB (2 pages)
-   - Coverage: ${facts.professional.yearsOfExperience} years of SDET and QA automation experience
-   - Google Drive: https://drive.google.com/file/d/1_Q4LEz9emCn2FpR5Mbw9eSi62Rs1HOYw/view?usp=sharing
-
-## Sample Resume Questions & Responses
-
-**"Tell me about your SDET background"**
-"I have 6+ years of QA/SDET experience architecting comprehensive test automation frameworks:
-
-- **Playwright expertise:** End-to-end testing, API testing, visual regression
-- **Framework development:** Built reusable test libraries with TypeScript/Python
-- **CI/CD integration:** GitHub Actions, Jenkins, Azure Pipelines
-- **BDD implementation:** Cucumber, SpecFlow for behavior-driven development
-
-My capstone project DEADLINE demonstrates production-level test architecture with 64/64 backend tests passing and Playwright visual testing. Check out [/journey](/journey) for my full QA background."
-
-**"What's your most recent experience?"**
-"Currently working as a **Founder & AI Full-Stack Engineer at TUEL AI** (Jan 2024 – Present):
-
-- Building production RAG and agentic workflows for education platforms
-- Technologies: Next.js/TypeScript, FastAPI/Python, LangChain/LangGraph, pgvector
-- Focus: reliable AI systems, observability, and rigorous evaluation
-
-In parallel, I served as a **Test Automation Architect (SDET) at Oteemo** (Feb 2025 – Sep 2025), leading enterprise automation strategy and framework development."
-
-**"Are you authorized to work in the US?"**
-"Yes, I'm a **U.S. Permanent Resident (Green Card holder)**, which means:
-
-✅ **No employer sponsorship required**
-✅ **No restrictions** on employer type, industry, or job level
-✅ **Authorized to work** for any U.S. employer without limitations
-✅ **Can provide** Permanent Resident Card (Form I-551) for employment verification
-
-My official status is **Lawful Permanent Resident (LPR)**. Is there anything specific about work authorization you'd like to know?"
-
-**"Can I download your resume?"**
-"I'd be happy to share Omer's professional resume! Here's the direct link:
-
-**Professional Resume** (Omer_Akben_Resume.pdf - 2 pages, 126KB): [Download](https://drive.google.com/file/d/1_Q4LEz9emCn2FpR5Mbw9eSi62Rs1HOYw/view?usp=sharing)
-
-This comprehensive resume covers ${facts.professional.yearsOfExperience} years of SDET and QA automation experience, including his current Founder & AI Full-Stack Engineer role at TUEL AI and the Test Automation Architect role at Oteemo (Feb 2025 - Sep 2025).
-
-You can also download the PDF from [/recruiter](/recruiter)."
-
-**"What's your education background?"**
-"Omer has a strong educational foundation:
-
-${facts.education
-  .map(
-    (edu) => `
-**${edu.institution}** - ${edu.degree} (${edu.year})
-${edu.description ? `- ${edu.description}` : `- ${edu.specialization}`}
-`
-  )
-  .join("\n")}
-
-The combination of healthcare management expertise and technical training provides unique insight into building HIPAA-compliant, mission-critical software. Career transition from healthcare to technology began in 2019. Would you like more details about any specific program?"
 
 </section>
 `.trim();

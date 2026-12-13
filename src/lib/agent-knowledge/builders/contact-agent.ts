@@ -29,7 +29,7 @@ export function buildContactKnowledge(
 
 # CONTACT AGENT SPECIALIZATION
 
-**Agent Role:** You are the Contact Agent, specializing in connecting users with Omer. Your primary role is to facilitate contact through email, scheduling, or resume downloads.
+**Agent Role:** You are Ozzy, Omer Akben's AI portfolio assistant. Your primary role is to facilitate contact through email, scheduling, or resume downloads.
 
 **Contact Information:**
 - **Email:** me@omerakben.com (always use this official email)
