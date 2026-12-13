@@ -21,7 +21,7 @@ describe("ResumeDownloadButton", () => {
     it("should render download button", () => {
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
       expect(button).toBeInTheDocument();
       expect(button).toHaveTextContent("Download Resume");
@@ -30,7 +30,7 @@ describe("ResumeDownloadButton", () => {
     it("should render Download icon", () => {
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
       const icon = button.querySelector("svg");
       expect(icon).toBeInTheDocument();
@@ -39,7 +39,7 @@ describe("ResumeDownloadButton", () => {
     it("should apply custom className", () => {
       render(<ResumeDownloadButton className="custom-class" />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
       expect(button.className).toContain("custom-class");
     });
@@ -47,7 +47,7 @@ describe("ResumeDownloadButton", () => {
     it("should render with custom variant", () => {
       render(<ResumeDownloadButton variant="outline" />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
       expect(button).toBeInTheDocument();
     });
@@ -55,17 +55,17 @@ describe("ResumeDownloadButton", () => {
     it("should render with custom size", () => {
       render(<ResumeDownloadButton size="sm" />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
       expect(button).toBeInTheDocument();
     });
   });
 
   describe("Accessibility", () => {
-    it("should have correct ARIA label", () => {
+    it("should have an accessible name that starts with the visible label", () => {
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: "Download professional resume",
+        name: "Download Resume (PDF)",
       });
       expect(button).toBeInTheDocument();
     });
@@ -73,7 +73,7 @@ describe("ResumeDownloadButton", () => {
     it("should be keyboard accessible", () => {
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
       button.focus();
       expect(button).toHaveFocus();
@@ -100,7 +100,7 @@ describe("ResumeDownloadButton", () => {
 
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
 
       fireEvent.click(button);
@@ -136,7 +136,7 @@ describe("ResumeDownloadButton", () => {
 
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
 
       fireEvent.click(button);
@@ -169,7 +169,7 @@ describe("ResumeDownloadButton", () => {
 
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
 
       fireEvent.click(button);
@@ -198,7 +198,7 @@ describe("ResumeDownloadButton", () => {
 
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
 
       fireEvent.click(button);
@@ -223,7 +223,7 @@ describe("ResumeDownloadButton", () => {
 
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
 
       fireEvent.click(button);
@@ -242,7 +242,7 @@ describe("ResumeDownloadButton", () => {
 
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
 
       fireEvent.click(button);
@@ -261,7 +261,7 @@ describe("ResumeDownloadButton", () => {
 
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
 
       fireEvent.click(button);
@@ -287,7 +287,7 @@ describe("ResumeDownloadButton", () => {
 
       render(<ResumeDownloadButton />);
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
 
       fireEvent.click(button);
@@ -314,7 +314,7 @@ describe("ResumeDownloadButton", () => {
       );
 
       const button = screen.getByRole("button", {
-        name: /download professional resume/i,
+        name: /^download resume/i,
       });
       expect(button).toBeInTheDocument();
     });

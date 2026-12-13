@@ -44,7 +44,6 @@ export function ContactMethodCard({
         target={external ? "_blank" : undefined}
         rel={external ? "noopener noreferrer" : undefined}
         className="block group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surf-0 rounded-xl"
-        aria-label={`${label}: ${value}${subtitle ? ` - ${subtitle}` : ""}${external ? " (opens in new tab)" : ""}`}
       >
         <Card
           className="relative overflow-hidden border-border-line transition-all duration-300 hover:scale-[1.02] hover:shadow-xl group-focus-visible:scale-[1.02] group-focus-visible:shadow-xl"
@@ -86,13 +85,16 @@ export function ContactMethodCard({
                     {subtitle}
                   </p>
                 )}
+                {/* The link's accessible name comes from its visible text
+                    (WCAG 2.5.3 Label in Name); this only adds the new-tab hint. */}
+                {external && <span className="sr-only"> (opens in new tab)</span>}
               </div>
 
               {/* External link indicator */}
               {external && (
                 <ExternalLink
                   className="w-4 h-4 text-text-3 transition-colors duration-300 flex-shrink-0 group-hover:text-[rgb(var(--contact-rgb))] group-focus-visible:text-[rgb(var(--contact-rgb))]"
-                  aria-label="Opens in new tab"
+                  aria-hidden="true"
                 />
               )}
             </div>

@@ -83,7 +83,7 @@ npm run analyze       # Bundle analysis
 | `tailwind.config.ts`   | Tailwind config, design system tokens           |
 | `tsconfig.json`        | TypeScript strict mode configuration            |
 | `.eslintrc.json`       | ESLint rules and plugins                        |
-| `vitest.config.ts`     | Unit test configuration                         |
+| `vitest.config.mts`    | Unit test configuration                         |
 | `playwright.config.ts` | E2E test configuration                          |
 | `package.json`         | Dependencies and scripts                        |
 

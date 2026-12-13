@@ -1,4 +1,4 @@
-const { withSentryConfig } = require("@sentry/nextjs");
+const { withSentryConfig } = require("@sentry/nextjs/config");
 const path = require("path");
 
 const resolveGitSha = () => {
@@ -28,8 +28,7 @@ const nextConfig = {
   reactStrictMode: true,
   serverExternalPackages: [
     "@react-email/render",
-    "@react-email/components",
-    "@react-email/html",
+    "react-email",
     "resend",
   ],
   env: {
@@ -37,6 +36,10 @@ const nextConfig = {
     NEXT_PUBLIC_BUILD_DATE: resolveBuildDate(),
   },
   pageExtensions: ["js", "jsx", "ts", "tsx"],
+  // AI Ozzy lives in the sidebar; /chat has no page of its own.
+  async redirects() {
+    return [{ source: "/chat", destination: "/?chat=open", permanent: false }];
+  },
   outputFileTracingRoot: path.resolve(__dirname),
   compiler: {
     removeConsole:
@@ -109,5 +112,7 @@ module.exports = withSentryConfig(withBundleAnalyzer(nextConfig), {
   silent: !process.env.CI,
   widenClientFileUpload: true,
   tunnelRoute: "/monitoring",
-  disableLogger: true,
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+  },
 });

@@ -703,7 +703,7 @@ export function ChatSidebar() {
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
             style={{ width: `${width}px` }}
-            className="fixed top-0 right-0 h-full max-w-full bg-surf-0 shadow-2xl z-50 flex flex-col"
+            className="fixed top-0 right-0 h-full max-w-full bg-surf-0 shadow-2xl z-50 flex flex-col max-lg:w-full!"
             role="dialog"
             aria-modal={!isPinned}
             aria-label="Chat with AI Ozzy"
@@ -714,6 +714,8 @@ export function ChatSidebar() {
                 isPinned ? "bg-brand-primary/50" : "hover:bg-brand-primary/50"
               }`}
               onMouseDown={() => setIsResizing(true)}
+              role="separator"
+              aria-orientation="vertical"
               aria-label="Resize sidebar"
             >
               <div
@@ -729,7 +731,8 @@ export function ChatSidebar() {
             </div>
 
             {/* Header */}
-            <div className="flex h-16 items-center justify-between px-4 border-b border-border-line bg-surf-0">
+            {/* Same 72px bar + 2px rule as AppHeader so the two lines meet. */}
+            <div className="flex h-[calc(4.5rem+2px)] items-center justify-between px-4 border-b-2 border-border-line bg-surf-0">
               <div className="flex items-center gap-2">
                 <AnimatedBlobContainer
                   size={20}
@@ -772,12 +775,12 @@ export function ChatSidebar() {
                     <Trash2 aria-hidden="true" className="w-4 h-4" />
                   </Button>
                 )}
-                <div className="relative">
+                <div className="relative hidden lg:block">
                   <div
                     className={cn(
                       "relative",
                       shouldShowPinHint &&
-                        "pin-highlight inline-flex rounded-full"
+                        "pin-highlight inline-flex rounded-none"
                     )}
                   >
                     <Button
@@ -816,14 +819,14 @@ export function ChatSidebar() {
                         <button
                           type="button"
                           onClick={handlePinToggle}
-                          className="rounded-full bg-brand-primary px-3 py-1 text-xs font-semibold text-white"
+                          className="bg-synth-volt px-3 py-1 font-mono text-xs font-bold text-synth-volt-fg"
                         >
                           Pin now
                         </button>
                         <button
                           type="button"
                           onClick={dismissPinHint}
-                          className="rounded-full border border-border-line px-3 py-1 text-xs font-medium text-text-2 hover:border-brand-primary hover:text-brand-primary"
+                          className="rounded-none border border-border-line px-3 py-1 text-xs font-medium text-text-2 hover:border-brand-primary hover:text-brand-primary"
                         >
                           Got it
                         </button>
@@ -961,7 +964,7 @@ export function ChatSidebar() {
                           key={index}
                           type="button"
                           onClick={() => handleSuggestedQuestion(question)}
-                          className="w-full text-left px-3 py-1.5 rounded-full bg-surf-1 border border-border-line text-sm text-text-2 hover:border-brand-primary/50 hover:text-text-1 transition-all"
+                          className="w-full text-left px-3 py-1.5 rounded-none bg-surf-1 border border-border-line text-sm text-text-2 hover:border-brand-primary/50 hover:text-text-1 transition-all"
                           disabled={isHydratingThread}
                         >
                           {question}
@@ -1013,7 +1016,8 @@ export function ChatSidebar() {
                   <Button
                     type="submit"
                     disabled={isHydratingThread || isLoading || !input.trim()}
-                    className="bg-brand-primary text-white hover:bg-brand-primary/90 h-auto px-3 py-2"
+                    aria-label="Send message"
+                    className="h-auto px-3 py-2"
                   >
                     <Send aria-hidden="true" className="w-4 h-4" />
                   </Button>
