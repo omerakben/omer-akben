@@ -1,74 +1,45 @@
-/**
- * Animated Blob Container
- *
- * Smart wrapper that detects WebGL support and conditionally renders:
- * - ShaderBlob (WebGL supported)
- * - ShaderBlobFallback (CSS gradient fallback)
- *
- * Includes SSR-safe feature detection and hydration-safe pattern.
- */
+"use client";
 
-'use client';
+import { ShaderBlob } from "@/components/shader-blob";
+import { ShaderBlobFallback } from "@/components/shader-blob-fallback";
+import { cn } from "@/lib/utils";
 
-import { useState, useEffect } from 'react';
-import { ShaderBlob } from './shader-blob';
-import { ShaderBlobFallback } from './shader-blob-fallback';
-import { isWebGLSupported } from '@/lib/webgl-utils';
+const sizes = {
+  core: "size-[72px]",
+  home: "size-full",
+  launcher: "size-[27px] md:size-9",
+  title: "size-5",
+  thinking: "size-4",
+  reply: "size-4",
+};
 
-interface AnimatedBlobContainerProps {
-  /** Size of the blob in pixels */
-  size?: number;
-  /** Click handler for interaction */
-  onClick?: () => void;
-  /** Additional CSS classes */
-  className?: string;
-  /** Disable center dimming effect (WebGL only) */
-  disableCenterDimming?: boolean;
-  /** When true, renders as decorative icon without button semantics */
-  asIcon?: boolean;
-}
+type OrbProps =
+  | { placement: "core"; onClick: () => void }
+  | { placement: Exclude<keyof typeof sizes, "core"> };
 
-export function AnimatedBlobContainer({
-  size = 300,
-  onClick,
-  className,
-  disableCenterDimming = false,
-  asIcon = false,
-}: AnimatedBlobContainerProps) {
-  const [isMounted, setIsMounted] = useState(false);
-  const [hasWebGL, setHasWebGL] = useState(false);
+export function AnimatedBlobContainer(props: OrbProps) {
+  const { placement } = props;
+  const mark = (
+    <span
+      aria-hidden="true"
+      data-eclipse={placement}
+      className={cn("relative block shrink-0 rounded-full", sizes[placement])}
+    >
+      <ShaderBlob interactive={placement === "core"} />
+      <ShaderBlobFallback />
+    </span>
+  );
 
-  useEffect(() => {
-    setIsMounted(true);
-    setHasWebGL(isWebGLSupported());
-  }, []);
+  if (props.placement !== "core") return mark;
 
-  // SSR: Render nothing initially to prevent hydration mismatch
-  if (!isMounted) {
-    return (
-      <div
-        className={className}
-        style={{ width: size, height: size }}
-        aria-hidden="true"
-      />
-    );
-  }
-
-  // Client-side: Render appropriate component based on WebGL support
-  return hasWebGL ? (
-    <ShaderBlob
-      size={size}
-      onClick={onClick}
-      className={className}
-      disableCenterDimming={disableCenterDimming}
-      asIcon={asIcon}
-    />
-  ) : (
-    <ShaderBlobFallback
-      size={size}
-      onClick={onClick}
-      className={className}
-      asIcon={asIcon}
-    />
+  return (
+    <button
+      type="button"
+      onClick={props.onClick}
+      className="block cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary"
+    >
+      <span className="sr-only">Open Ozzy AI Assistant</span>
+      {mark}
+    </button>
   );
 }

@@ -1,406 +1,389 @@
-/**
- * Unit Tests for Shader Blob Components
- *
- * Tests WebGL shader blob, CSS fallback, and smart wrapper container.
- */
-
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { ShaderBlob } from '../shader-blob';
-import { ShaderBlobFallback } from '../shader-blob-fallback';
-import { AnimatedBlobContainer } from '../animated-blob-container';
-
-// Mock WebGL context
-class MockWebGLRenderingContext {
-  VERTEX_SHADER = 35633;
-  FRAGMENT_SHADER = 35632;
-  COMPILE_STATUS = 35713;
-  LINK_STATUS = 35714;
-  ARRAY_BUFFER = 34962;
-  ELEMENT_ARRAY_BUFFER = 34963;
-  STATIC_DRAW = 35044;
-  COLOR_BUFFER_BIT = 16384;
-  DEPTH_BUFFER_BIT = 256;
-  FLOAT = 5126;
-  TRIANGLES = 4;
-  UNSIGNED_SHORT = 5123;
-
-  createShader = vi.fn(() => ({}));
-  shaderSource = vi.fn();
-  compileShader = vi.fn();
-  getShaderParameter = vi.fn(() => true);
-  getShaderInfoLog = vi.fn(() => '');
-  deleteShader = vi.fn();
-  createProgram = vi.fn(() => ({}));
-  attachShader = vi.fn();
-  linkProgram = vi.fn();
-  getProgramParameter = vi.fn(() => true);
-  getProgramInfoLog = vi.fn(() => '');
-  deleteProgram = vi.fn();
-  getAttribLocation = vi.fn(() => 0);
-  getUniformLocation = vi.fn(() => ({}));
-  createBuffer = vi.fn(() => ({}));
-  bindBuffer = vi.fn();
-  bufferData = vi.fn();
-  deleteBuffer = vi.fn();
-  viewport = vi.fn();
-  clearColor = vi.fn();
-  clear = vi.fn();
-  useProgram = vi.fn();
-  uniform2f = vi.fn();
-  uniform1f = vi.fn();
-  uniform3f = vi.fn();
-  uniform1i = vi.fn();
-  vertexAttribPointer = vi.fn();
-  enableVertexAttribArray = vi.fn();
-  drawElements = vi.fn();
-}
-
-class MockMutationObserver {
-  observe = vi.fn();
-  disconnect = vi.fn();
-  takeRecords = vi.fn();
-}
-
-class MockIntersectionObserver {
-  observe = vi.fn();
-  unobserve = vi.fn();
-  disconnect = vi.fn();
-  takeRecords = vi.fn();
-  root: Element | null = null;
-  rootMargin = '';
-  thresholds: ReadonlyArray<number> = [];
-}
-
-// Mock canvas.getContext
-const mockGetContext = vi.fn((type: string) => {
-  if (type === 'webgl' || type === 'experimental-webgl') {
-    return new MockWebGLRenderingContext();
-  }
-  return null;
-});
-
-beforeEach(() => {
-  // Mock canvas element
-  HTMLCanvasElement.prototype.getContext = mockGetContext as unknown as typeof HTMLCanvasElement.prototype.getContext;
-
-  // Mock getComputedStyle for CSS custom properties
-  window.getComputedStyle = vi.fn(() => ({
-    getPropertyValue: vi.fn((prop: string) => {
-      if (prop === '--brand-primary') return '#10b981';
-      if (prop === '--accent-primary') return '#2563eb';
-      return '';
-    }),
-  })) as unknown as typeof window.getComputedStyle;
-
-  // Mock MutationObserver
-  global.MutationObserver =
-    MockMutationObserver as unknown as typeof MutationObserver;
-
-  // Mock IntersectionObserver
-  global.IntersectionObserver =
-    MockIntersectionObserver as unknown as typeof IntersectionObserver;
-
-  // Mock requestAnimationFrame - don't call callback immediately to prevent infinite loop
-  global.requestAnimationFrame = vi.fn(() => 1) as unknown as typeof requestAnimationFrame;
-
-  global.cancelAnimationFrame = vi.fn();
-
-  // Mock matchMedia
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: vi.fn().mockImplementation(query => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
-});
+import { AnimatedBlobContainer } from "@/components/animated-blob-container";
+import { attachEclipse } from "@/lib/twin-eclipse";
+import { fragmentShader } from "@/lib/twin-eclipse-shader";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.documentElement.removeAttribute("data-brightness");
 });
 
-describe('ShaderBlob', () => {
-  it('renders canvas element', () => {
-    render(<ShaderBlob />);
-    const canvas = screen.getByRole('button');
-    expect(canvas).toBeInTheDocument();
-    expect(canvas.tagName).toBe('CANVAS');
-  });
-
-  it('initializes WebGL context', () => {
-    render(<ShaderBlob />);
-    expect(mockGetContext).toHaveBeenCalledWith('webgl');
-  });
-
-  it('sets correct canvas size', () => {
-    const { container } = render(<ShaderBlob size={300} />);
-    const canvas = container.querySelector('canvas');
-    expect(canvas).toHaveAttribute('width', '300');
-    expect(canvas).toHaveAttribute('height', '300');
-  });
-
-  it('handles click events', () => {
-    const handleClick = vi.fn();
-    render(<ShaderBlob onClick={handleClick} />);
-
-    const canvas = screen.getByRole('button');
-    fireEvent.click(canvas);
-
-    expect(handleClick).toHaveBeenCalledTimes(1);
-  });
-
-  it('handles keyboard events (Enter key)', () => {
-    const handleClick = vi.fn();
-    render(<ShaderBlob onClick={handleClick} />);
-
-    const canvas = screen.getByRole('button');
-    fireEvent.keyDown(canvas, { key: 'Enter' });
-
-    expect(handleClick).toHaveBeenCalledTimes(1);
-  });
-
-  it('handles keyboard events (Space key)', () => {
-    const handleClick = vi.fn();
-    render(<ShaderBlob onClick={handleClick} />);
-
-    const canvas = screen.getByRole('button');
-    fireEvent.keyDown(canvas, { key: ' ' });
-
-    expect(handleClick).toHaveBeenCalledTimes(1);
-  });
-
-  it('tracks mouse position on move', () => {
-    const { container } = render(<ShaderBlob />);
-    const canvas = container.querySelector('canvas')!;
-
-    // Mock getBoundingClientRect
-    canvas.getBoundingClientRect = vi.fn(() => ({
-      left: 0,
-      top: 0,
-      width: 300,
-      height: 300,
-      right: 300,
-      bottom: 300,
-      x: 0,
-      y: 0,
-      toJSON: () => {},
-    }));
-
-    fireEvent.mouseMove(canvas, { clientX: 150, clientY: 150 });
-
-    // Should not throw error
-    expect(canvas).toBeInTheDocument();
-  });
-
-  it('resets mouse position on leave', () => {
-    const { container } = render(<ShaderBlob />);
-    const canvas = container.querySelector('canvas')!;
-
-    fireEvent.mouseLeave(canvas);
-
-    // Should not throw error
-    expect(canvas).toBeInTheDocument();
-  });
-
-  it('respects prefers-reduced-motion', () => {
-    // Mock matchMedia for reduced motion
-    window.matchMedia = vi.fn().mockImplementation((query) => ({
-      matches: query === '(prefers-reduced-motion: reduce)',
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }));
-
-    render(<ShaderBlob />);
-
-    // Should still render canvas
-    const canvas = screen.getByRole('button');
-    expect(canvas).toBeInTheDocument();
-  });
-
-  it('cleans up resources on unmount', () => {
-    const { unmount } = render(<ShaderBlob />);
-
-    unmount();
-
-    expect(global.cancelAnimationFrame).toHaveBeenCalled();
-  });
-
-  it('applies custom className', () => {
-    const { container } = render(<ShaderBlob className="custom-class" />);
-    const canvas = container.querySelector('canvas');
-    expect(canvas).toHaveClass('custom-class');
-  });
-
-  it('has correct accessibility attributes', () => {
-    render(<ShaderBlob />);
-    const canvas = screen.getByRole('button');
-
-    expect(canvas).toHaveAttribute('aria-label', 'Open Ozzy AI Assistant');
-    expect(canvas).toHaveAttribute('tabIndex', '0');
-  });
-});
-
-describe('ShaderBlobFallback', () => {
-  it('renders fallback div', () => {
-    render(<ShaderBlobFallback />);
-    const fallback = screen.getByRole('button');
-    expect(fallback).toBeInTheDocument();
-    expect(fallback.tagName).toBe('DIV');
-  });
-
-  it('sets correct size', () => {
-    const { container } = render(<ShaderBlobFallback size={300} />);
-    const fallback = container.querySelector('[role="button"]') as HTMLElement;
-    expect(fallback).toBeInTheDocument();
-    expect(fallback.style.width).toBe('300px');
-    expect(fallback.style.height).toBe('300px');
-  });
-
-  it('handles click events', () => {
-    const handleClick = vi.fn();
-    render(<ShaderBlobFallback onClick={handleClick} />);
-
-    const fallback = screen.getByRole('button');
-    fireEvent.click(fallback);
-
-    expect(handleClick).toHaveBeenCalledTimes(1);
-  });
-
-  it('handles keyboard events (Enter key)', () => {
-    const handleClick = vi.fn();
-    render(<ShaderBlobFallback onClick={handleClick} />);
-
-    const fallback = screen.getByRole('button');
-    fireEvent.keyDown(fallback, { key: 'Enter' });
-
-    expect(handleClick).toHaveBeenCalledTimes(1);
-  });
-
-  it('handles keyboard events (Space key)', () => {
-    const handleClick = vi.fn();
-    render(<ShaderBlobFallback onClick={handleClick} />);
-
-    const fallback = screen.getByRole('button');
-    fireEvent.keyDown(fallback, { key: ' ' });
-
-    expect(handleClick).toHaveBeenCalledTimes(1);
-  });
-
-  it('applies custom className', () => {
-    const { container } = render(<ShaderBlobFallback className="custom-class" />);
-    const fallback = container.querySelector('.custom-class');
-    expect(fallback).toBeInTheDocument();
-  });
-
-  it('has correct accessibility attributes', () => {
-    render(<ShaderBlobFallback />);
-    const fallback = screen.getByRole('button');
-
-    expect(fallback).toHaveAttribute('aria-label', 'Open Ozzy AI Assistant');
-    expect(fallback).toHaveAttribute('tabIndex', '0');
-  });
-
-  it('uses design token classes', () => {
-    const { container } = render(<ShaderBlobFallback />);
-    const fallback = container.querySelector('[role="button"]');
-
-    // Check for gradient classes (from-brand-primary, to-accent-primary)
-    expect(fallback?.className).toContain('from-brand-primary');
-    expect(fallback?.className).toContain('to-accent-primary');
-  });
-});
-
-describe('AnimatedBlobContainer', () => {
-  it('renders nothing initially (SSR safety)', () => {
-    const { container } = render(<AnimatedBlobContainer />);
-
-    // Should render empty placeholder div during SSR (or immediately mount on client)
-    // In test environment, it immediately mounts, so we check for either placeholder or actual component
-    const placeholder = container.querySelector('[aria-hidden="true"]');
-    const component = container.querySelector('[role="button"]');
-    expect(placeholder || component).toBeInTheDocument();
-  });
-
-  it('renders ShaderBlob when WebGL is supported', async () => {
-    const { container, rerender } = render(<AnimatedBlobContainer />);
-
-    // Force client-side rendering
-    rerender(<AnimatedBlobContainer />);
-
-    // Wait for useEffect to run
-    await vi.waitFor(() => {
-      const canvas = container.querySelector('canvas');
-      if (canvas) {
-        expect(canvas).toBeInTheDocument();
-      }
-    });
-  });
-
-  it('renders ShaderBlobFallback when WebGL is not supported', async () => {
-    // Mock WebGL as unavailable
-    HTMLCanvasElement.prototype.getContext = vi.fn(() => null);
-
-    const { container, rerender } = render(<AnimatedBlobContainer />);
-
-    // Force client-side rendering
-    rerender(<AnimatedBlobContainer />);
-
-    // Wait for useEffect to run
-    await vi.waitFor(() => {
-      const fallback = container.querySelector('[role="button"]');
-      if (fallback && fallback.tagName === 'DIV') {
-        expect(fallback).toBeInTheDocument();
-      }
-    });
-  });
-
-  it('passes props to child components', async () => {
-    const handleClick = vi.fn();
-    const { rerender } = render(
-      <AnimatedBlobContainer onClick={handleClick} size={400} className="test-class" />
+describe("Twin Eclipse markup", () => {
+  it("reserves the Core and its poster on the server without probing WebGL", () => {
+    const html = renderToString(
+      <AnimatedBlobContainer placement="core" onClick={vi.fn()} />
     );
-
-    // Force client-side rendering
-    rerender(
-      <AnimatedBlobContainer onClick={handleClick} size={400} className="test-class" />
-    );
-
-    // Wait for component to mount
-    await vi.waitFor(() => {
-      const element = screen.queryByRole('button');
-      if (element) {
-        fireEvent.click(element);
-        expect(handleClick).toHaveBeenCalled();
-      }
-    });
+    expect(html).toContain("size-[72px]");
+    expect(html).toContain("eclipse-still");
+    expect(html).toContain("Open Ozzy AI Assistant");
+    expect(html).not.toContain("data-live=");
+    expect(HTMLCanvasElement.prototype.getContext).not.toHaveBeenCalled();
   });
+
+  it.each(["home", "launcher", "title", "thinking", "reply"] as const)(
+    "keeps %s decorative and outside the tab order",
+    (placement) => {
+      const { container } = render(
+        <AnimatedBlobContainer placement={placement} />
+      );
+      expect(container.firstElementChild).toHaveAttribute(
+        "aria-hidden",
+        "true"
+      );
+      expect(container.querySelector("button, [tabindex]")).toBeNull();
+      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector(".eclipse-still")).toBeInTheDocument();
+    }
+  );
+
+  it.each(["{Enter}", " ", "click"])(
+    "opens Ozzy once via %s without WebGL",
+    async (input) => {
+      const user = userEvent.setup();
+      const open = vi.fn();
+      render(<AnimatedBlobContainer placement="core" onClick={open} />);
+      const button = screen.getByRole("button", {
+        name: "Open Ozzy AI Assistant",
+      });
+      expect(button.tagName).toBe("BUTTON");
+      await user.tab();
+      expect(button).toHaveFocus();
+      if (input === "click") await user.click(button);
+      else await user.keyboard(input);
+      expect(open).toHaveBeenCalledTimes(1);
+    }
+  );
 });
 
-describe('WebGL Utils Integration', () => {
-  it('extracts CSS color values correctly', () => {
-    const { getComputedStyle } = window;
-    const brandColor = getComputedStyle(document.documentElement).getPropertyValue('--brand-primary');
-    expect(brandColor).toBe('#10b981');
+function studio(reduced = false) {
+  const gl = {
+    VERTEX_SHADER: 1,
+    FRAGMENT_SHADER: 2,
+    ARRAY_BUFFER: 3,
+    createShader: vi.fn(() => ({})),
+    shaderSource: vi.fn(),
+    compileShader: vi.fn(),
+    getShaderParameter: vi.fn(() => true),
+    deleteShader: vi.fn(),
+    createProgram: vi.fn(() => ({})),
+    attachShader: vi.fn(),
+    linkProgram: vi.fn(),
+    getProgramParameter: vi.fn(() => true),
+    deleteProgram: vi.fn(),
+    createBuffer: vi.fn(() => ({})),
+    bindBuffer: vi.fn(),
+    bufferData: vi.fn(),
+    deleteBuffer: vi.fn(),
+    getAttribLocation: vi.fn(() => 0),
+    enableVertexAttribArray: vi.fn(),
+    vertexAttribPointer: vi.fn(),
+    useProgram: vi.fn(),
+    getUniformLocation: vi.fn((_, name: string) => name),
+    uniform1f: vi.fn(),
+    uniform2f: vi.fn(),
+    uniform1i: vi.fn(),
+    viewport: vi.fn(),
+    drawArrays: vi.fn(),
+    getExtension: vi.fn(),
+  };
+  const drawImage = vi.fn();
+  const getContext = vi.fn((type: string) =>
+    type === "webgl" ? gl : { drawImage }
+  );
+  HTMLCanvasElement.prototype.getContext =
+    getContext as unknown as typeof HTMLCanvasElement.prototype.getContext;
+
+  const motion = Object.assign(new EventTarget(), { matches: reduced });
+  vi.stubGlobal("matchMedia", () => motion);
+  let intersect: IntersectionObserverCallback;
+  let resize: ResizeObserverCallback;
+  class Observer {
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+  }
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class extends Observer {
+      constructor(callback: IntersectionObserverCallback) {
+        super();
+        intersect = callback;
+      }
+    }
+  );
+  vi.stubGlobal(
+    "ResizeObserver",
+    class extends Observer {
+      constructor(callback: ResizeObserverCallback) {
+        super();
+        resize = callback;
+      }
+    }
+  );
+  const frames = new Map<number, FrameRequestCallback>();
+  let id = 0;
+  vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => {
+    frames.set(++id, frame);
+    return id;
+  });
+  vi.stubGlobal("cancelAnimationFrame", (key: number) => frames.delete(key));
+
+  function tick(now: number) {
+    const callbacks = Array.from(frames.values());
+    frames.clear();
+    callbacks.forEach((frame) => frame(now));
+  }
+
+  function mount(width: number, core = false) {
+    const target = document.createElement("canvas");
+    const detach = attachEclipse(target, core);
+    const show = (isIntersecting: boolean) =>
+      intersect(
+        [{ target, isIntersecting } as IntersectionObserverEntry],
+        {} as IntersectionObserver
+      );
+    const setWidth = (width: number) =>
+      resize(
+        [{ target, contentRect: { width } } as ResizeObserverEntry],
+        {} as ResizeObserver
+      );
+    setWidth(width);
+    show(true);
+    return { target, show, setWidth, detach };
+  }
+  return { gl, drawImage, getContext, motion, frames, tick, mount };
+}
+
+describe("shared Twin Eclipse renderer", () => {
+  it("uses the hybrid shader on centered Y-up vertices", () => {
+    const { gl, mount, tick } = studio();
+    const core = mount(72, true);
+    tick(100);
+    expect(gl.shaderSource).toHaveBeenCalledWith(
+      expect.anything(),
+      fragmentShader
+    );
+    expect(gl.uniform1i).toHaveBeenCalledWith("style", 2);
+    expect(gl.bufferData.mock.calls[0][1]).toEqual(
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])
+    );
+    expect(gl.uniform2f).toHaveBeenCalledWith("mouse", 0, 0);
+    expect(gl.uniform1f).toHaveBeenCalledWith("diam", 72);
+    expect(gl.uniform1f).toHaveBeenCalledWith("texels", 144);
+    expect(core.target.width).toBe(144);
+    core.detach();
   });
 
-  it('handles missing CSS properties gracefully', () => {
-    window.getComputedStyle = vi.fn(() => ({
-      getPropertyValue: vi.fn(() => ''),
-    })) as unknown as typeof window.getComputedStyle;
+  it("draws a long thread once per visible diameter, with a single clock", () => {
+    const { gl, mount, tick, frames, drawImage, getContext } = studio();
+    const title = mount(20);
+    const replies = Array.from({ length: 80 }, () => mount(16));
+    replies.slice(4).forEach((reply) => reply.show(false));
+    expect(frames.size).toBe(1);
+    tick(0);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+    expect(drawImage).toHaveBeenCalledTimes(5);
+    expect(
+      getContext.mock.calls.filter(([type]) => type === "webgl")
+    ).toHaveLength(1);
+    expect(replies[4].target).not.toHaveAttribute("data-live");
+    expect(replies[0].target).toHaveAttribute("data-live");
+    title.detach();
+    replies.forEach((reply) => reply.detach());
+    expect(frames.size).toBe(0);
+    expect(gl.deleteProgram).toHaveBeenCalledTimes(1);
+    expect(gl.deleteBuffer).toHaveBeenCalledTimes(1);
+  });
 
-    // Should not throw error when color extraction fails
-    const { container } = render(<ShaderBlob />);
-    expect(container.querySelector('canvas')).toBeInTheDocument();
+  it("uses elapsed seconds across mounts, resize and the loop boundary", () => {
+    const { gl, mount, tick } = studio();
+    const home = mount(64);
+    tick(100);
+    const core = mount(72, true);
+    home.setWidth(48);
+    for (const time of [2, 6, 10, 12, 12.5]) {
+      tick(100 + time * 1000);
+      expect(gl.uniform1f).toHaveBeenCalledWith("time", time % 12);
+    }
+    expect(home.target.width).toBe(96);
+    home.detach();
+    core.detach();
+  });
+
+  it("suspends all frames offscreen and resumes without a wall-clock jump", () => {
+    const { gl, mount, tick, frames } = studio();
+    const mark = mount(16);
+    tick(0);
+    tick(1000);
+    mark.show(false);
+    expect(frames.size).toBe(0);
+    mark.show(true);
+    gl.uniform1f.mockClear();
+    tick(8900);
+    expect(gl.uniform1f).toHaveBeenCalledWith("time", 1);
+    mark.detach();
+  });
+
+  it("preserves the last painted phase while all marks have zero width", () => {
+    const { gl, mount, tick, frames } = studio();
+    const home = mount(64);
+    tick(0);
+    tick(500);
+    home.setWidth(0);
+    tick(600);
+    expect(frames.size).toBe(0);
+    home.setWidth(64);
+    gl.uniform1f.mockClear();
+    tick(9000);
+    home.detach();
+    expect(gl.uniform1f).toHaveBeenCalledWith("time", 0.5);
+  });
+
+  it("ignores stale cleanup after a new session has started", () => {
+    const { gl, mount } = studio();
+    const old = mount(64);
+    old.detach();
+    const home = mount(64);
+    old.detach();
+    const core = mount(72, true);
+    home.detach();
+    core.detach();
+    expect(gl.createProgram).toHaveBeenCalledTimes(2);
+    expect(gl.deleteProgram).toHaveBeenCalledTimes(2);
+  });
+
+  it("paints a static frame again only when needed under reduced motion", async () => {
+    const { gl, motion, frames, mount, tick } = studio(true);
+    const core = mount(72, true);
+    tick(0);
+    expect(gl.uniform1f).toHaveBeenCalledWith("time", 0.22);
+    expect(frames.size).toBe(0);
+    document.documentElement.dataset.brightness = "+3";
+    await Promise.resolve();
+    tick(200);
+    expect(gl.uniform1f).toHaveBeenCalledWith("day", 1);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+    expect(frames.size).toBe(0);
+    motion.matches = false;
+    motion.dispatchEvent(new Event("change"));
+    tick(500);
+    expect(frames.size).toBe(1);
+    core.detach();
+  });
+
+  it.each(["-3", "-2", "-1", "0", "+1", "+2", "+3"])(
+    "maps resolved brightness %s to the study's daylight range",
+    (mode) => {
+      document.documentElement.dataset.brightness = mode;
+      const { gl, mount, tick } = studio();
+      const logo = mount(64);
+      tick(0);
+      expect(gl.uniform1f).toHaveBeenCalledWith("day", (Number(mode) + 3) / 6);
+      logo.detach();
+    }
+  );
+
+  it("eases brightness without resetting the phase", async () => {
+    document.documentElement.dataset.brightness = "-3";
+    const { gl, mount, tick } = studio();
+    const logo = mount(64);
+    tick(0);
+    document.documentElement.dataset.brightness = "+3";
+    await Promise.resolve();
+    tick(100);
+    expect(gl.uniform1f).toHaveBeenCalledWith("day", 1 - Math.exp(-0.325));
+    expect(gl.uniform1f).toHaveBeenCalledWith("time", 0.1);
+    logo.detach();
+  });
+
+  it("eases the mouse toward the upper right only on the Core and returns to rest", () => {
+    const { gl, mount, tick } = studio();
+    const core = mount(72, true);
+    const logo = mount(64);
+    core.target.getBoundingClientRect = () => new DOMRect(20, 20, 72, 72);
+    tick(0);
+    core.target.dispatchEvent(
+      new PointerEvent("pointermove", {
+        clientX: 74,
+        clientY: 38,
+        pointerType: "mouse",
+      })
+    );
+    tick(100);
+    const offset = 0.5 * (1 - Math.exp(-0.65));
+    expect(gl.uniform2f).toHaveBeenCalledWith("mouse", offset, offset);
+    expect(gl.uniform1f).toHaveBeenCalledWith(
+      "energy",
+      0.18 * Math.hypot(offset, offset)
+    );
+    expect(gl.uniform2f).toHaveBeenLastCalledWith("mouse", 0, 0);
+    gl.uniform2f.mockClear();
+    core.target.dispatchEvent(new PointerEvent("pointerleave"));
+    tick(1000);
+    expect(gl.uniform2f.mock.calls[0][1]).toBeCloseTo(0, 2);
+    core.detach();
+    logo.detach();
+  });
+
+  it("cancels pending work in a hidden tab and resumes at the previous phase", () => {
+    const { gl, mount, tick, frames } = studio();
+    const mark = mount(16);
+    tick(0);
+    tick(500);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(frames.size).toBe(0);
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    gl.uniform1f.mockClear();
+    tick(30000);
+    expect(gl.uniform1f).toHaveBeenCalledWith("time", 0.5);
+    mark.detach();
+  });
+
+  it("rebuilds the painter after context loss and restores each visible canvas", () => {
+    const { mount, tick, frames, drawImage, gl } = studio();
+    const home = mount(64);
+    const reply = mount(16);
+    tick(0);
+    const atlas = drawImage.mock.calls[0][0] as HTMLCanvasElement;
+    const loss = new Event("webglcontextlost", { cancelable: true });
+    atlas.dispatchEvent(loss);
+    expect(loss.defaultPrevented).toBe(true);
+    expect(home.target).not.toHaveAttribute("data-live");
+    expect(reply.target).not.toHaveAttribute("data-live");
+    expect(frames.size).toBe(0);
+    atlas.dispatchEvent(new Event("webglcontextrestored"));
+    tick(1000);
+    expect(gl.createProgram).toHaveBeenCalledTimes(2);
+    expect(home.target).toHaveAttribute("data-live");
+    expect(reply.target).toHaveAttribute("data-live");
+    home.detach();
+    reply.detach();
+  });
+
+  it("leaves a poster and schedules no animation if program creation fails", () => {
+    const { gl, mount, frames } = studio();
+    gl.createProgram.mockReturnValueOnce(null);
+    const core = mount(72, true);
+    expect(frames.size).toBe(0);
+    expect(core.target).not.toHaveAttribute("data-live");
+    expect(gl.deleteShader).toHaveBeenCalledTimes(2);
+    core.detach();
+  });
+
+  it("never schedules another frame for a detached mark", () => {
+    const { mount, tick, frames } = studio();
+    const mark = mount(16);
+    tick(0);
+    mark.detach();
+    mark.show(true);
+    mark.setWidth(20);
+    expect(frames.size).toBe(0);
   });
 });

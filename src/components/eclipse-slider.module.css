@@ -25,9 +25,9 @@
   border-radius: 999px;
 }
 
-@media (width >= 64rem) {
+@container shell (width >= 64rem) {
   .slider[data-menu="false"] {
-    width: clamp(13.5rem, 100vw - 51rem, 15.5rem);
+    width: clamp(13.5rem, 100cqi - 51rem, 15.5rem);
   }
 }
 

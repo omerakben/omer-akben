@@ -5,7 +5,7 @@
  * - Visual rendering at 64x64px
  * - Click navigation to homepage
  * - 8 brightness modes color adaptation
- * - Concurrent WebGL contexts (navbar + hero)
+ * - Shared WebGL context (navbar + hero)
  * - Mobile navbar rendering
  * - Accessibility features
  */
@@ -17,7 +17,7 @@ function navbarBlobLocator(page: Page) {
   return page
     .locator('header a[href="/"]')
     .first()
-    .locator('> canvas.rounded-full, > div.relative.rounded-full');
+    .locator('> [data-eclipse="home"]');
 }
 
 test.describe('Navbar Shader Blob', () => {
@@ -60,14 +60,15 @@ test.describe('Navbar Shader Blob', () => {
     expect(page.url()).toMatch(/\/$/);
   });
 
-  test('navbar blob renders alongside hero blob (2 concurrent WebGL contexts)', async ({ page }) => {
+  test('navbar blob renders alongside hero blob', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
 
     // Find both shader blobs
     const navbarBlob = navbarBlobLocator(page);
-    const heroBlob = page
-      .locator('section canvas[aria-label="Open Ozzy AI Assistant"]')
-      .or(page.locator('section div[aria-label="Open Ozzy AI Assistant"]'));
+    const heroBlob = page.getByRole('button', {
+      name: 'Open Ozzy AI Assistant',
+      exact: true,
+    });
 
     // Both should be visible concurrently
     await expect(navbarBlob).toBeVisible();
@@ -95,8 +96,8 @@ test.describe('Navbar Shader Blob', () => {
 
     const navbarBlob = navbarBlobLocator(page);
 
-    // No role/tabindex needed since it's inside a Link component
-    // The Link provides navigation semantics
+    await expect(navbarBlob).toHaveAttribute('aria-hidden', 'true');
+    await expect(navbarBlob.locator('[tabindex], button')).toHaveCount(0);
     await expect(navbarBlob).toBeVisible();
   });
 

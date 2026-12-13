@@ -627,6 +627,7 @@ html {
 
   /* App shell container with dynamic sidebar margin */
   .app-shell-container {
+    container: shell / inline-size;
     margin-right: var(--sidebar-margin, 0);
   }
 
@@ -736,6 +737,34 @@ html {
     animation: hero-robot-breathe 6s ease-in-out infinite;
   }
 
+  [data-eclipse] {
+    --eclipse-poster: url("/twin-eclipse/neutral.webp");
+    --eclipse-small: url("/twin-eclipse/small-neutral.webp");
+  }
+
+  [data-brightness^="-"] [data-eclipse] {
+    --eclipse-poster: url("/twin-eclipse/night.webp");
+    --eclipse-small: url("/twin-eclipse/small-night.webp");
+  }
+
+  [data-brightness^="+"] [data-eclipse] {
+    --eclipse-poster: url("/twin-eclipse/day.webp");
+    --eclipse-small: url("/twin-eclipse/small-day.webp");
+  }
+
+  .eclipse-still {
+    background-image: var(--eclipse-poster);
+  }
+
+  :is([data-eclipse="title"], [data-eclipse="thinking"], [data-eclipse="reply"])
+    .eclipse-still {
+    background-image: var(--eclipse-small);
+  }
+
+  canvas[data-live] + .eclipse-still {
+    display: none;
+  }
+
   /* Shader blob breathing animation (matches robot breathing cycle) */
   @keyframes shader-blob-breathe {
     0%,
@@ -749,8 +778,10 @@ html {
     }
   }
 
-  .shader-blob-breathe {
-    animation: shader-blob-breathe 6s ease-in-out infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    [data-eclipse="core"]:has(canvas[data-live]) {
+      animation: shader-blob-breathe 6s ease-in-out infinite;
+    }
   }
 
   /* Scroll indicator animations */
@@ -792,7 +823,6 @@ html {
     .hero-slide-up-delay-3,
     .hero-fade-in-right,
     .hero-robot-breathe,
-    .shader-blob-breathe,
     .hero-scroll-dot,
     .hero-scroll-indicator {
       animation: none;
