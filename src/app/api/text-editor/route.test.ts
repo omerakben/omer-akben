@@ -38,6 +38,7 @@ describe("POST /api/text-editor", () => {
 
     const response = await POST(request({ text: "Hello", operation: "shorten" }));
 
+    expect(limit).toHaveBeenCalledWith(expect.stringMatching(/^ip:[a-f0-9]{64}$/));
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({
       success: false,

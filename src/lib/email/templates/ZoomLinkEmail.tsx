@@ -1,3 +1,4 @@
+import { facts } from "@/data/facts";
 import {
   Body,
   Button,
@@ -83,8 +84,7 @@ export const ZoomLinkEmail = ({
             </Link>
             <br />
             <span style={{ fontSize: "13px", color: "#666" }}>
-              Comprehensive resume covering 6+ years of AI/ML engineering and QA
-              automation experience
+              AI engineering projects and {facts.professional.yearsOfExperience} years in SDET and QA automation.
             </span>
           </Text>
 

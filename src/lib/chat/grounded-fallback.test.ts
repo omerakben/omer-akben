@@ -40,6 +40,8 @@ describe("buildGroundedFallback", () => {
   it("answers an intro question with a non-empty bio", () => {
     const reply = buildGroundedFallback("Tell me about yourself.");
     expect(reply).toMatch(/Omer Akben/);
+    expect(reply).toContain("I'm Ozzy");
+    expect(reply).not.toContain("I'm Omer");
     expect(reply.length).toBeGreaterThan(40);
   });
 

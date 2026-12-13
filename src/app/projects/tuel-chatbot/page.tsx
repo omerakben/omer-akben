@@ -126,7 +126,7 @@ export default function TuelChatbotCaseStudyPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-surf-0 py-20">
+    <article className="min-h-screen bg-surf-0 py-20">
       <div className="max-w-4xl mx-auto px-4 md:px-8">
         {/* Back button */}
         <Link
@@ -245,7 +245,6 @@ export default function TuelChatbotCaseStudyPage() {
             height={2160}
             className="rounded-none border border-border-line w-full h-auto"
             priority={true}
-            quality={90}
           />
           <figcaption className="text-text-3 text-sm mt-3 text-center">
             Landing Page: Platform overview showcasing multi-provider AI, RAG
@@ -378,7 +377,6 @@ export default function TuelChatbotCaseStudyPage() {
             height={2160}
             className="rounded-none border border-border-line w-full h-auto"
             priority={false}
-            quality={90}
             loading="lazy"
           />
           <figcaption className="text-text-3 text-sm mt-3 text-center">
@@ -1300,6 +1298,6 @@ export default function TuelChatbotCaseStudyPage() {
           </Link>
         </div>
       </div>
-    </main>
+    </article>
   );
 }

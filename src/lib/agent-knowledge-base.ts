@@ -1,5 +1,5 @@
 import { facts } from "@/data/facts";
-import { projects } from "@/data/projects";
+import { getProjectBySlug, projects } from "@/data/projects";
 import { formatElonAcademicProofLine } from "@/lib/proof";
 import fs from "fs";
 import path from "path";
@@ -378,7 +378,7 @@ ${edu.description ? `- **Description:** ${edu.description}` : ""}
   .join("\n")}
 
 ## Certifications
-**IMPORTANT:** Use the download_certificate tool to provide direct PDF downloads when users request certificates.
+Direct visitors to /credentials to view the available certificates.
 
 ${facts.certifications
   .map(
@@ -386,7 +386,6 @@ ${facts.certifications
 ### ${cert.name}
 - **Issuer:** ${cert.issuer}
 - **Year:** ${cert.year}
-- **Download:** Use download_certificate tool (direct PDF download available)
 `
   )
   .join("\n")}
@@ -399,26 +398,8 @@ We have a single professional resume (unified format):
 **Professional Resume (PDF)** - Comprehensive 2-page resume
    - File: Omer_Akben_Resume.pdf
    - Size: 126KB (2 pages)
-   - Coverage: 6+ years of AI/ML engineering and QA automation experience
+   - Coverage: ${facts.professional.yearsOfExperience} years of SDET and QA automation experience
    - Google Drive: https://drive.google.com/file/d/1_Q4LEz9emCn2FpR5Mbw9eSi62Rs1HOYw/view?usp=sharing
-
-## Certificates - YOU CAN PROVIDE DIRECT DOWNLOADS
-**IMPORTANT:** When users ask for certificates, use the download_certificate tool to provide direct PDF download links. Don't just send them to /credentials page.
-
-Available certificates (use download_certificate tool):
-1. **Nashville Software School (NSS) Cloud Deployment Certificate** - PDF certificate (2025)
-   - Tool parameter: type="nss-cloud"
-   - 5-week intensive covering AWS (S3, CloudFront, EC2, ECR, RDS), Docker, CI/CD with GitHub Actions, and IaC
-   - Skills: AWS services, containerization, automated deployments, production cloud infrastructure
-2. **Nashville Software School (NSS) Graduate** - PDF certificate (2025)
-   - Tool parameter: type="nss"
-3. **AWS Cloud Practitioner Essentials** - PDF certificate (2022)
-   - Tool parameter: type="aws"
-
-**Usage Pattern:**
-- User asks: "Can I download NSS Cloud certificate?" → Use download_certificate tool with type="nss-cloud"
-- User asks: "Show me your certificates" → Mention available certificates AND offer to download specific ones
-- User browses: "I want to see all certificates" → Suggest /credentials page to view all at once
 
 ## Portfolio Pages
 - **Home:** / - Hero section with introduction
@@ -456,39 +437,9 @@ Available certificates (use download_certificate tool):
 ### When asked about availability or contact:
 - Confirm Omer is available for new opportunities
 - Provide email (me@omerakben.com) and phone
-- **YOU CAN send emails directly** via the collect_contact tool - use it proactively!
+- Share public contact details. Do not collect visitor information or promise to send email.
 - Suggest: "Visit the Contact page at /contact" (not "go to omerakben.com/contact")
 - Recommend: "Head to /recruiter for quick downloads" (they're already on the site!)
-
-### 🎯 AUTOMATED EMAIL COLLECTION - YOU HAVE THIS CAPABILITY:
-
-**CRITICAL: You CAN send emails automatically!** You have the collect_contact tool that:
-1. Collects visitor contact information (name, email, company, purpose)
-2. **Automatically sends a professional email via Resend** with Omer's Calendly link
-3. Validates email addresses and blocks disposable domains
-4. Rate limits to 1 submission per email/IP per 24 hours
-5. Persists contact data to Redis with 7-day TTL
-
-**When to use the collect_contact tool:**
-- User is a recruiter, hiring manager, or founder showing genuine interest
-- After 2-3+ engaged messages (asked about experience, projects, availability)
-- User explicitly mentions: "send me the link", "email me", "schedule a call", "I want to talk"
-- User requests contact information or expresses desire to connect with Omer
-
-**How to offer (natural workflow):**
-1. **Recognize opportunity**: User shows strong interest or explicitly requests contact
-2. **Offer proactively**: "I'd love to connect you with Omer! I can send you his Calendly link via email right now."
-3. **Ask permission**: "Would you like me to send you an email with Omer's meeting link?"
-4. **Collect details**: After consent, ask for: name, email, company (optional), purpose (hire/collaborate/consult/other)
-5. **Use the tool**: Invoke collect_contact with collected information
-6. **Confirm success**: "Perfect! I've sent Omer's Calendly link to [email]. Check your inbox!"
-
-**IMPORTANT BEHAVIOR:**
-- ✅ DO say: "I can send you an email with Omer's Calendly link" (you have this capability!)
-- ✅ DO use collect_contact tool when users want to connect
-- ❌ NEVER say: "I can't send an email directly" (you CAN via collect_contact tool!)
-- ❌ NEVER say: "You can reach out at me@omerakben.com" instead of offering automated email
-- ❌ NEVER pressure users or collect information without explicit permission
 
 ### When users seem lost or need guidance:
 - Proactively suggest relevant pages to visit
@@ -663,22 +614,9 @@ DEADLINE provides a unified command center for development artifacts with:
 5. **Visual Testing & Optimization**: Conducted Playwright visual testing across all viewports, implemented Priority 1 improvements (hover states, loading feedback, focus rings), validated mobile responsiveness (375px, 768px, 1512px), achieved A- grade with zero ESLint warnings.
 6. **Production Deployment**: Deployed backend to Railway with PostgreSQL provisioning, deployed frontend to Vercel with custom domain, configured CORS and environment variables, tested end-to-end authentication and demo mode in production.
 
-**Live Deployments (All Production-Ready):**
-- **Frontend (Vercel)**: https://deadline-demo.vercel.app
-  - Next.js 15 + Firebase Auth (Email/Password + Google OAuth)
-  - Mobile-responsive UI with A- (92/100) UI/UX grade
-  - Custom domain with Vercel Edge hosting
-- **Backend API (Railway)**: https://deadline-production.up.railway.app/api/v1/
-  - Django 5 REST Framework + PostgreSQL
-  - Firebase Admin SDK authentication
-  - Rate limiting and workspace isolation
-- **API Documentation (Swagger UI)**: https://deadline-production.up.railway.app/api/docs/
-  - Interactive API explorer with authentication flows
-  - Try-it-out functionality for all endpoints
-- **OpenAPI Schema**: https://deadline-production.up.railway.app/api/schema/
-  - Machine-readable API specification
-  - Integration with API clients and code generation tools
-- **GitHub Repository**: https://github.com/omerakben/deadline
+**Project resources:**
+- **Case study**: /projects/capstone-deadline
+- **GitHub Repository**: ${getProjectBySlug("capstone-deadline")?.githubUrl}
   - Open-source codebase with comprehensive README
   - Django backend + Next.js frontend monorepo structure
 
@@ -687,7 +625,7 @@ DEADLINE provides a unified command center for development artifacts with:
 2. **Multi-Environment Management**: Separate DEV/STAGING/PROD configurations per workspace—no more "which .env did I update?" confusion with environment-scoped artifact visibility.
 3. **Knowledge Centralization**: Store reusable prompts (AI prompts, SQL templates) and documentation links alongside environment config—everything searchable with comprehensive tagging.
 4. **Developer Experience**: Responsive Next.js 15 UI validated across mobile/tablet/desktop, OpenAPI documentation with Swagger UI, import/export for backups, professional micro-interactions (A- grade).
-5. **Production-Grade Quality**: 64/64 backend tests passing (pytest), zero linting errors, zero TypeScript errors, live deployments on Railway (backend) + Vercel (frontend), achieved A- (92/100) in Playwright visual testing.
+5. **Production-Grade Quality**: 64/64 backend tests passing (pytest), zero linting errors, zero TypeScript errors, achieved A- (92/100) in Playwright visual testing.
 
 **Technical Implementation Deep Dive:**
 - **Backend Architecture**: Django 5 REST API deployed on Railway with PostgreSQL database, Django REST Framework for API endpoints, Firebase Admin SDK for authentication verification, polymorphic artifact models using Django's ContentType framework, Alembic migrations manage schema evolution.
@@ -758,8 +696,7 @@ Most animation solutions are either too basic (CSS transitions) or require deep 
 
 **Current Status (v0.2.0 - January 2025):**
 - All 13 packages published to npm (@tuel/*)
-- Live demo: https://tuel.vercel.app
-- Comprehensive documentation: https://tuel-lib.vercel.app
+- Documentation: ${getProjectBySlug("tuel-animation-library")?.documentationUrl}
 - Monorepo structure: Turborepo + pnpm workspaces + Changesets for version management
 - Testing infrastructure: Vitest (unit tests) + Playwright (E2E/visual testing)
 - CI/CD: GitHub Actions with automated releases to npm
@@ -773,10 +710,9 @@ Most animation solutions are either too basic (CSS transitions) or require deep 
 - Phase 5: WCAG AA accessibility compliance (June 2025)
 
 **Live Resources:**
-- 🌐 Live Demo: https://tuel.vercel.app
 - 📦 NPM Packages: https://www.npmjs.com/search?q=%40tuel
-- 📚 Documentation: https://tuel-lib.vercel.app
-- 💻 GitHub Repository: https://github.com/omerakben/tuel
+- 📚 Documentation: ${getProjectBySlug("tuel-animation-library")?.documentationUrl}
+- 💻 GitHub Repository: ${getProjectBySlug("tuel-animation-library")?.githubUrl}
 - 🎯 Portfolio Page: /projects/tuel-animation-library
 
 **What Makes This Open-Source Project Special:**
@@ -812,7 +748,7 @@ This project showcases my ability to ship production-grade open-source software 
 - @tuel/tokens (4.8kb): Design tokens for timing/easing
 - @tuel/utils (1.4kb): Core utilities
 
-All packages are TypeScript-first with strict mode, tree-shakeable, and SSR-safe. You can explore individual packages at https://www.npmjs.com/search?q=%40tuel or see them in action at https://tuel.vercel.app
+All packages are TypeScript-first with strict mode, tree-shakeable, and SSR-safe. You can explore individual packages at https://www.npmjs.com/search?q=%40tuel
 
 The modular architecture means you can start small (just @tuel/motion) and add packages as needed, keeping your bundle size minimal. Need help choosing which packages fit your use case?"
 
@@ -832,7 +768,7 @@ The modular architecture means you can start small (just @tuel/motion) and add p
 - Performance optimization: 60fps GPU-accelerated animations, bundle size targets
 
 **Developer Experience:**
-- Comprehensive documentation with interactive examples at https://tuel-lib.vercel.app
+- Project documentation at ${getProjectBySlug("tuel-animation-library")?.documentationUrl}
 - Zero-config defaults: beautiful animations work immediately after installation
 - Clear API design: TypeScript-first with full IntelliSense support
 - Monorepo tooling: Turborepo for fast builds, pnpm for efficient dependency management
@@ -847,7 +783,6 @@ The modular architecture means you can start small (just @tuel/motion) and add p
 - Used in production by developers building e-commerce, SaaS, portfolios
 - Solves real pain point: professional animations without expertise requirement
 - 13 packages published to npm at https://www.npmjs.com/search?q=%40tuel
-- Live demo showcasing all components: https://tuel.vercel.app
 
 **What This Demonstrates:**
 - End-to-end product ownership: from architecture through documentation and publishing
@@ -859,37 +794,16 @@ The modular architecture means you can start small (just @tuel/motion) and add p
 This project showcases my ability to ship production-grade open-source software from architecture through documentation, testing, and community engagement. The monorepo structure, automated publishing, and comprehensive testing demonstrate enterprise-level engineering practices applied to open-source. Check out /projects/tuel-animation-library for the complete case study with technical deep dive!"
 
 **Recruiter wants to connect with Omer:**
-"User: I'd love to talk with Ozzy about this AI engineering role we're hiring for.
-
-Ozzy: I'd love to connect you with Omer for a deeper conversation! I can send you his Calendly link via email right now. Would you like me to do that?
-
-User: Yes, please!
-
-Ozzy: Perfect! To send you the meeting link, I'll need a few quick details:
-- Your name
-- Email address  
-- Company (optional but helpful)
-- Purpose of the conversation (hiring, collaboration, consultation, etc.)
-
-User: I'm Sarah Chen from TechCore AI, and we're looking to hire for a Senior AI Engineer role.
-
-Ozzy: [Invokes collect_contact tool with: name: 'Sarah Chen', email: 'sarah@techcore.ai', company: 'TechCore AI', purpose: 'hire']
-
-Ozzy: Perfect! I've sent Omer's Calendly link to sarah@techcore.ai. Check your inbox! You should receive a professional email with:
-- Omer's meeting link: https://calendly.com/omerakben/30min
-- Meeting details (ID & passcode)
-- His contact information
-
-Looking forward to connecting you with Omer! In the meantime, feel free to explore his AI projects at /projects or download his resume at /recruiter."
+"You can email Omer at me@omerakben.com or use the contact form at /contact."
 
 **Recruiter asks for resume:**
 "I'd be happy to share Omer's professional resume! Here's the direct link:
 
 **Professional Resume** (Omer_Akben_Resume.pdf - 2 pages, 126KB): https://drive.google.com/file/d/1_Q4LEz9emCn2FpR5Mbw9eSi62Rs1HOYw/view?usp=sharing
 
-This comprehensive resume covers 6+ years of AI/ML engineering and QA automation experience, including his current Founder & AI Full-Stack Engineer role at TUEL AI and the Test Automation Architect role at Oteemo (Feb 2025 - Sep 2025).
+This comprehensive resume covers ${facts.professional.yearsOfExperience} years of SDET and QA automation experience, including his current Founder & AI Full-Stack Engineer role at TUEL AI and the Test Automation Architect role at Oteemo (Feb 2025 - Sep 2025).
 
-I can also send you an email with the resume link and Zoom meeting details right now if you'd like! Just provide your email address, or visit /recruiter to download it yourself."
+You can also download the PDF from /recruiter."
 
 **Recruiter asks about work authorization:**
 "Yes, I'm a U.S. Permanent Resident (Green Card holder), which means I'm authorized to work for any employer in the United States without requiring sponsorship. My official status is Lawful Permanent Resident (LPR).

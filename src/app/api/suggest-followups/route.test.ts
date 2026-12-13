@@ -1,6 +1,6 @@
 /**
  * Unit tests for Dynamic Follow-Up Suggestions API Route
- * Tests schema validation, semantic memory integration, and error handling
+ * Tests schema validation, anonymous context, and error handling
  */
 
 import { NextRequest } from "next/server";
@@ -12,19 +12,12 @@ vi.mock("@/lib/log", () => ({
   logError: vi.fn(),
 }));
 
-vi.mock("@/lib/memory/redis-memory", () => {
-  class RedisMemoryManager {
-    getSemantic = vi.fn().mockResolvedValue(null);
-  }
-  return { RedisMemoryManager };
-});
-
 vi.mock("@/lib/followups/dynamic-generator", () => ({
   generateDynamicFollowups: vi.fn(),
 }));
 
 // Import after mocking
-import { POST } from "./route";
+import { GET, POST } from "@/app/api/suggest-followups/route";
 import { generateDynamicFollowups } from "@/lib/followups/dynamic-generator";
 
 /**
@@ -105,13 +98,11 @@ describe("POST /api/suggest-followups", () => {
           { role: "user", content: "Can I see your resume?" },
           { role: "assistant", content: "Of course! I can provide my resume." },
         ],
-        userId: undefined,
-        threadId: undefined,
-        semanticMemory: null,
+        context: undefined,
       });
     });
 
-    it("should include userId and threadId when provided", async () => {
+    it("does not pass unverified profile or thread IDs to the generator", async () => {
       const mockResponse = createMockFollowupResponse();
       vi.mocked(generateDynamicFollowups).mockResolvedValue(mockResponse);
 
@@ -128,10 +119,24 @@ describe("POST /api/suggest-followups", () => {
       expect(json).toEqual(mockResponse);
       expect(generateDynamicFollowups).toHaveBeenCalledWith({
         messages: [{ role: "user", content: "Hello" }],
-        userId: "user123",
-        threadId: "thread456",
-        semanticMemory: null,
+        context: undefined,
       });
+    });
+
+    it("keeps generated suggestions within the supplied thread", async () => {
+      const threadId = "thread-00000000-0000-4000-8000-000000000001";
+      const mockResponse = createMockFollowupResponse();
+      vi.mocked(generateDynamicFollowups).mockResolvedValue(mockResponse);
+      await POST(createMockRequest({
+        messages: [{ role: "user", content: "Hello" }],
+        threadId,
+      }));
+      const cached = await GET(new Request(`http://localhost/api/suggest-followups?threadId=${threadId}`));
+      const other = await GET(new Request("http://localhost/api/suggest-followups?threadId=thread-00000000-0000-4000-8000-000000000002"));
+      expect(cached.headers.get("Cache-Control")).toContain("no-store");
+      expect(await cached.json()).toEqual(mockResponse);
+      expect(other.status).toBe(404);
+      expect(generateDynamicFollowups).toHaveBeenCalledTimes(1);
     });
 
     it("should handle multiple follow-up suggestions (2-4 range)", async () => {
@@ -377,9 +382,7 @@ describe("POST /api/suggest-followups", () => {
       expect(json).toEqual(mockResponse);
       expect(generateDynamicFollowups).toHaveBeenCalledWith({
         messages: longMessages,
-        userId: undefined,
-        threadId: undefined,
-        semanticMemory: null,
+        context: undefined,
       });
     });
 
@@ -397,9 +400,7 @@ describe("POST /api/suggest-followups", () => {
       expect(response.status).toBe(200);
       expect(generateDynamicFollowups).toHaveBeenCalledWith({
         messages: [{ role: "user", content: "Test" }],
-        userId: "anonymous",
-        threadId: undefined,
-        semanticMemory: null,
+        context: undefined,
       });
     });
   });

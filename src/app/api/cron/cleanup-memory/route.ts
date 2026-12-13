@@ -24,19 +24,20 @@ export const maxDuration = 60; // 60 seconds timeout for cleanup operation
  *
  * Returns:
  * - 200: Cleanup successful with deletion count
- * - 500: Cleanup failed with error message
+ * - 401: Missing or invalid authorization
+ * - 503: Cleanup is not configured
+ * - 500: Cleanup failed
  */
 export async function GET(request: Request) {
-  try {
-    // Verify the request is from Vercel Cron (optional security check)
-    const authHeader = request.headers.get("authorization");
-    if (
-      process.env.CRON_SECRET &&
-      authHeader !== `Bearer ${process.env.CRON_SECRET}`
-    ) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  const secret = process.env.CRON_SECRET;
+  if (!secret?.trim()) {
+    return NextResponse.json({ error: "Cleanup unavailable" }, { status: 503 });
+  }
+  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
+  try {
     const memory = new RedisEpisodicMemory();
     const deletedCount = await memory.cleanup(90); // 90-day TTL
 
@@ -45,14 +46,13 @@ export async function GET(request: Request) {
       deletedCount,
       timestamp: new Date().toISOString(),
     });
-  } catch (error) {
-    console.error("[Cron] Episodic memory cleanup failed:", error);
+  } catch {
+    console.error("[Cron] Episodic memory cleanup failed");
 
     return NextResponse.json(
       {
         success: false,
-        error:
-          error instanceof Error ? error.message : "Unknown error occurred",
+        error: "Cleanup failed",
         timestamp: new Date().toISOString(),
       },
       { status: 500 }

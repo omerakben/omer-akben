@@ -1,7 +1,7 @@
 import { getProjectBySlug, projects } from "@/data/projects";
 import { createMetadata } from "@/lib/metadata";
 import { notFound } from "next/navigation";
-import { ProjectPageContent } from "../_components/project-page-content";
+import { ProjectPageContent } from "@/app/projects/_components/project-page-content";
 
 type Props = {
   params: Promise<{ slug: string }>;

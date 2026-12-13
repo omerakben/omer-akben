@@ -10,7 +10,11 @@ import {
   projectSchema,
 } from "@/lib/tools/zod-schemas";
 
-export const listProjects = tool<ListProjectsInput, ListProjectsResponse>({
+export const listProjects = tool<
+  ListProjectsInput,
+  ListProjectsResponse,
+  Record<string, unknown>
+>({
   description: "List portfolio projects with optional category, featured, or limit filters.",
   inputSchema: listProjectsInputSchema,
   outputSchema: listProjectsResponseSchema,

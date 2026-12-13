@@ -1,13 +1,14 @@
-import { getMessageText } from "@/lib/chat/message-utils";
+import { RESUME } from "@/lib/constants";
 import { streamChatWithOpenAIFallback } from "@/lib/chat/openai-fallback-stream";
 import { forwardAgentStreamWithTextGuard } from "@/lib/chat/stream-text-guard";
-import { generateAndCacheFollowups } from "@/lib/followups/generate-and-cache";
+import type { AgentExecutionContext } from "@/lib/mastra/agents/base-agent";
 import { logError } from "@/lib/log";
 import { coordinatorAgent } from "@/lib/mastra/agents/coordinator";
 import { buildOzzyInstructions } from "@/lib/mastra/agents/ozzy-agent";
-import { extractAndSaveFacts } from "@/lib/memory/fact-extractor";
+import { isPersistentThreadId } from "@/lib/mastra/memory/thread-id";
 import { RedisMemoryManager } from "@/lib/memory/redis-memory";
 import { formatElonAcademicProofLine } from "@/lib/proof";
+import { requestIpKey } from "@/lib/request-quota";
 import { toAISdkStream } from "@mastra/ai-sdk";
 import type { SystemMessage } from "@mastra/core/llm";
 import {
@@ -20,46 +21,25 @@ import { z } from "zod";
 
 export const maxDuration = 30;
 
-// Define specific schemas for message parts
-const textPartSchema = z.object({
-  type: z.literal("text"),
-  text: z.string(),
-});
-
-const toolCallPartSchema = z.object({
-  type: z.literal("tool-call"),
-  toolCallId: z.string(),
-  toolName: z.string(),
-  args: z.record(z.string(), z.unknown()),
-});
-
-const dynamicToolPartSchema = z.object({
-  type: z.literal("dynamic-tool"),
-  toolName: z.string(),
-  toolCallId: z.string(),
-  state: z.enum(["input-streaming", "input-available", "output-available", "output-error"]),
-  input: z.unknown(),
-  output: z.unknown().optional(),
-});
-
-const messagePartSchema = z.union([
-  textPartSchema,
-  toolCallPartSchema,
-  dynamicToolPartSchema,
-]);
-
-const messageSchema = z.object({
-  id: z.string(),
-  role: z.enum(["user", "assistant", "system", "tool"]),
-  parts: z.array(messagePartSchema).optional(),
-  content: z.union([z.string(), z.array(messagePartSchema)]).optional(),
-  metadata: z.record(z.string(), z.unknown()).optional(),
-});
+// Only the server can add instructions, assistant replies and tool results.
+// Accept both the sidebar's UI message parts and legacy text clients.
+const textParts = z
+  .array(
+    z.object({
+      type: z.literal("text"),
+      text: z.string().max(2000),
+    })
+  )
+  .max(32);
 
 const requestSchema = z.object({
-  chatId: z.string(),
-  message: messageSchema,
-  userId: z.string().optional(),
+  chatId: z.string().optional(),
+  message: z.object({
+    id: z.string().min(1).max(128),
+    role: z.literal("user"),
+    parts: textParts.optional(),
+    content: z.union([z.string(), textParts]).optional(),
+  }),
 });
 
 const memoryManager = new RedisMemoryManager();
@@ -67,7 +47,10 @@ const memoryManager = new RedisMemoryManager();
 function ensureJsonResponse(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "private, no-store",
+    },
   });
 }
 
@@ -78,6 +61,9 @@ export async function GET(req: Request) {
   if (!chatId) {
     return ensureJsonResponse({ error: "chatId is required" }, 400);
   }
+
+  if (!isPersistentThreadId(chatId))
+    return ensureJsonResponse({ messages: [] });
 
   try {
     const messages = await memoryManager.loadSTM(chatId);
@@ -98,45 +84,57 @@ export async function POST(req: Request) {
 
   const parsed = requestSchema.safeParse(payload);
   if (!parsed.success) {
+    return ensureJsonResponse({ error: "A user message is required" }, 400);
+  }
+
+  const { chatId, message } = parsed.data;
+  const content = message.parts?.length ? message.parts : message.content;
+  const query = (
+    typeof content === "string"
+      ? content
+      : (content?.map((part) => part.text).join("") ?? "")
+  ).trim();
+  if (!query || query.length > 2000) {
     return ensureJsonResponse(
-      { error: "chatId and message are required" },
+      { error: "Send between 1 and 2000 characters" },
       400
     );
   }
 
-  const { chatId, message, userId } = parsed.data;
-
   try {
-    const history = await memoryManager.loadSTM(chatId);
-    const userMessage = normalizeToUIMessage(message);
-    const messages: UIMessage[] = [...history, userMessage];
-    const query = extractMessageText(userMessage);
-    const effectiveUserId = userId ?? "anonymous";
+    const { threadId, history } = await loadConversation(chatId);
+    const userMessage: UIMessage = {
+      id: message.id,
+      role: "user",
+      parts: [{ type: "text", text: query }],
+    };
+    const messages = [...history, userMessage];
+    const context = {
+      query,
+      threadId,
+      history: messages,
+      contactIpKey: requestIpKey(req.headers),
+    };
     const persistMessages = async (finalMessages: UIMessage[]) => {
+      if (!threadId) return;
       const lastMessage = finalMessages[finalMessages.length - 1];
       if (lastMessage) {
         injectNavigationLinksIfNeeded(lastMessage);
       }
 
+      // Keep the transcript for reloads, but embed each exchange only once.
+      const exchange =
+        lastMessage?.role === "assistant"
+          ? [userMessage, lastMessage]
+          : [userMessage];
       await Promise.all([
-        memoryManager.saveSTM(chatId, finalMessages),
-        memoryManager.saveLTM(chatId, finalMessages),
-        extractAndSaveFacts(effectiveUserId, finalMessages),
-        generateAndCacheFollowups({
-          threadId: chatId,
-          userId: effectiveUserId,
-          messages: finalMessages,
-        }),
+        memoryManager.saveSTM(threadId, finalMessages),
+        memoryManager.saveLTM(threadId, exchange),
       ]);
     };
 
     try {
-      const stream = await coordinatorAgent.route({
-        query,
-        threadId: chatId,
-        userId: effectiveUserId,
-        history: messages,
-      });
+      const stream = await coordinatorAgent.route(context);
 
       if (!stream) {
         throw new Error("Coordinator unavailable");
@@ -145,6 +143,7 @@ export async function POST(req: Request) {
       // Convert Mastra stream to AI SDK compatible format
       const aiSdkStream = toAISdkStream(stream, {
         from: "agent",
+        version: "v7",
         sendStart: true,
         sendFinish: true,
       });
@@ -165,7 +164,9 @@ export async function POST(req: Request) {
           // Use final messages only if they're actually populated (not empty array)
           // Empty arrays from workflow finish chunks should fall back to original messages
           const effectiveMessages =
-            finalMessages && finalMessages.length > 0 ? finalMessages : messages;
+            finalMessages && finalMessages.length > 0
+              ? finalMessages
+              : messages;
 
           try {
             await persistMessages(effectiveMessages);
@@ -180,12 +181,7 @@ export async function POST(req: Request) {
     } catch (mastraError) {
       logError("chat:POST:mastra", mastraError);
 
-      const fallbackSystem = await buildFallbackSystemPrompt({
-        query,
-        threadId: chatId,
-        userId: effectiveUserId,
-        history: messages,
-      });
+      const fallbackSystem = await buildFallbackSystemPrompt(context);
 
       return streamChatWithOpenAIFallback({
         messages,
@@ -205,12 +201,23 @@ export async function POST(req: Request) {
   }
 }
 
-async function buildFallbackSystemPrompt(context: {
-  query: string;
-  threadId: string;
-  userId: string;
-  history: UIMessage[];
-}): Promise<string> {
+async function loadConversation(chatId?: string) {
+  if (isPersistentThreadId(chatId)) {
+    try {
+      return { threadId: chatId, history: await memoryManager.loadSTM(chatId) };
+    } catch {
+      // Don't overwrite an existing transcript we couldn't read.
+      console.warn(
+        "[Chat] History unavailable, continuing without persistence"
+      );
+    }
+  }
+  return { threadId: null, history: [] };
+}
+
+async function buildFallbackSystemPrompt(
+  context: AgentExecutionContext
+): Promise<string> {
   try {
     const instructions = await buildOzzyInstructions(context);
     const content = extractSystemPromptText(instructions);
@@ -273,24 +280,6 @@ function extractContentText(content: unknown): string {
     .filter((part) => part.trim().length > 0)
     .join("\n");
 }
-
-function normalizeToUIMessage(raw: z.infer<typeof messageSchema>): UIMessage {
-  if (Array.isArray(raw.parts) && raw.parts.length > 0) {
-    return raw as unknown as UIMessage;
-  }
-
-  const text = typeof raw.content === "string" ? raw.content : "";
-  const role = raw.role === "tool" ? "assistant" : raw.role;
-
-  return {
-    id: raw.id,
-    role,
-    parts: text ? [{ type: "text", text }] : [],
-    metadata: raw.metadata,
-  } as UIMessage;
-}
-
-const extractMessageText = getMessageText;
 
 /**
  * Detects if the response text mentions navigable content that should include navigation links
@@ -378,7 +367,7 @@ function generateNavigationLinks(text: string): Array<{
   if (/\b(resume|cv)\b/i.test(text)) {
     links.push({
       label: "Download Resume",
-      href: "/resume",
+      href: RESUME.path,
       type: "internal",
       icon: "file-text",
     });
@@ -386,8 +375,7 @@ function generateNavigationLinks(text: string): Array<{
 
   // Remove duplicates by href
   const uniqueLinks = links.filter(
-    (link, index, self) =>
-      index === self.findIndex((l) => l.href === link.href)
+    (link, index, self) => index === self.findIndex((l) => l.href === link.href)
   );
 
   return uniqueLinks;
@@ -442,7 +430,10 @@ function injectNavigationLinksIfNeeded(message: UIMessage): void {
       .join("");
 
     // Check if text already contains explicit navigation link references
-    const hasTextNavigationLinks = /\b(Skills Page|Projects Page|Career Journey|Contact Me|Download Resume)\b/i.test(textContent);
+    const hasTextNavigationLinks =
+      /\b(Skills Page|Projects Page|Career Journey|Contact Me|Download Resume)\b/i.test(
+        textContent
+      );
 
     if (hasTextNavigationLinks) {
       return; // Text already has navigation references, don't inject

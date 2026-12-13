@@ -10,7 +10,8 @@ import {
 
 export const scrollToSection = tool<
   ScrollToSectionInput,
-  ScrollToSectionResponse
+  ScrollToSectionResponse,
+  Record<string, unknown>
 >({
   description:
     "Scroll the current page to a relevant section using CSS selectors or ARIA labels.",

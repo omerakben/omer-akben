@@ -25,9 +25,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export const metadata: Metadata = createMetadata({
-  title: "Tuel - Professional React Animation Library | Omer Akben",
+  title: "Tuel - Professional React Animation Library",
   description:
-    "Open-source React animation library with 13 specialized NPM packages (@tuel/*). Features scroll animations, interactive galleries, Three.js integration. Built with TypeScript, Turborepo, Vitest, Playwright. Live demo + comprehensive documentation.",
+    "Open-source React animation library with 13 specialized NPM packages (@tuel/*). Features scroll animations, interactive galleries, Three.js integration. Built with TypeScript, Turborepo, Vitest, Playwright.",
   path: "/projects/tuel-animation-library",
 });
 
@@ -232,13 +232,7 @@ export default function TuelAnimationLibraryPage() {
     },
   ];
 
-  const liveResources = [
-    {
-      title: "Live Demo",
-      subtitle: "Interactive component showcase",
-      url: "https://tuel.vercel.app",
-      icon: ExternalLink,
-    },
+  const resources = [
     {
       title: "NPM Packages",
       subtitle: "13 published packages (@tuel/*)",
@@ -247,14 +241,14 @@ export default function TuelAnimationLibraryPage() {
     },
     {
       title: "Documentation",
-      subtitle: "API reference + usage guides",
-      url: "https://tuel-lib.vercel.app",
+      subtitle: "Project documentation on GitHub",
+      url: project.documentationUrl,
       icon: FileText,
     },
     {
       title: "GitHub Repository",
       subtitle: "Source code + contribution guide",
-      url: "https://github.com/omerakben/tuel",
+      url: project.githubUrl,
       icon: Github,
     },
   ];
@@ -311,7 +305,7 @@ export default function TuelAnimationLibraryPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-surf-0 py-20">
+    <article className="min-h-screen bg-surf-0 py-20">
       <div className="max-w-4xl mx-auto px-4 md:px-8">
         {/* Back button */}
         <Link
@@ -380,16 +374,18 @@ export default function TuelAnimationLibraryPage() {
                 NPM Packages
               </a>
             </Button>
-            <Button asChild variant="outline" size="lg">
-              <a
-                href="https://tuel-lib.vercel.app"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <FileText aria-hidden="true" className="w-4 h-4" />
-                Documentation
-              </a>
-            </Button>
+            {project.documentationUrl && (
+              <Button asChild variant="outline" size="lg">
+                <a
+                  href={project.documentationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <FileText aria-hidden="true" className="w-4 h-4" />
+                  Documentation
+                </a>
+              </Button>
+            )}
           </div>
         </div>
 
@@ -651,18 +647,19 @@ export default function TuelAnimationLibraryPage() {
           </div>
         </div>
 
-        {/* Live Resources */}
+        {/* Project Resources */}
         <div className="bg-surf-1 border border-border-line rounded-none p-8 mb-8">
           <h2 className="text-2xl font-bold text-text-1 mb-4">
-            Live Resources
+            Project Resources
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {liveResources.map((resource, idx) => {
+            {resources.map((resource) => {
+              if (!resource.url) return null;
               const Icon = resource.icon;
               return (
                 <div
-                  key={idx}
-                  className="flex items-center justify-between p-4 bg-surf-2 border border-border-line rounded-lg"
+                  key={resource.title}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-line bg-surf-2 p-4"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-lg bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center">
@@ -684,7 +681,7 @@ export default function TuelAnimationLibraryPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Visit
+                      Visit <span className="sr-only">{resource.title}</span>
                     </a>
                   </Button>
                 </div>
@@ -744,6 +741,6 @@ export default function TuelAnimationLibraryPage() {
           </div>
         </div>
       </div>
-    </main>
+    </article>
   );
 }

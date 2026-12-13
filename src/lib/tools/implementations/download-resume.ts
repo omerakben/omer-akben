@@ -1,3 +1,4 @@
+import { facts } from "@/data/facts";
 import { tool } from "ai";
 
 import {
@@ -30,9 +31,10 @@ const FILE_MAP: Record<ResumeFormat, ResumeDescriptor> = {
 
 export const downloadResume = tool<
   DownloadResumeInput,
-  DownloadResumeResponse
+  DownloadResumeResponse,
+  Record<string, unknown>
 >({
-  description: "Provide the latest professional resume download link (PDF, 2 pages, 126KB). Comprehensive resume covering 6+ years of AI/ML engineering and QA automation experience.",
+  description: `Provide Omer’s latest PDF resume, covering his AI engineering work and ${facts.professional.yearsOfExperience} years in SDET and QA automation.`,
   inputSchema: downloadResumeInputSchema,
   outputSchema: downloadResumeResponseSchema,
   execute: async (input) => {

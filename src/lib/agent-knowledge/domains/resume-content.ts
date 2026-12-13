@@ -51,7 +51,7 @@ ${edu.description ? `- **Description:** ${edu.description}` : ""}
   .join("\n")}
 
 ## Certifications
-**IMPORTANT:** Use the download_certificate tool to provide direct PDF downloads when users request certificates.
+Direct visitors to /credentials to view the available certificates.
 
 ${facts.certifications
   .map(
@@ -59,7 +59,6 @@ ${facts.certifications
 ### ${cert.name}
 - **Issuer:** ${cert.issuer}
 - **Year:** ${cert.year}
-- **Download:** Use download_certificate tool (direct PDF download available)
 `
   )
   .join("\n")}
@@ -72,26 +71,8 @@ We have a single professional resume (unified format):
 **Professional Resume (PDF)** - Comprehensive 2-page resume
    - File: Omer_Akben_Resume.pdf
    - Size: 126KB (2 pages)
-   - Coverage: 6+ years of AI/ML engineering and QA automation experience
+   - Coverage: ${facts.professional.yearsOfExperience} years of SDET and QA automation experience
    - Google Drive: https://drive.google.com/file/d/1_Q4LEz9emCn2FpR5Mbw9eSi62Rs1HOYw/view?usp=sharing
-
-## Certificates - YOU CAN PROVIDE DIRECT DOWNLOADS
-**IMPORTANT:** When users ask for certificates, use the download_certificate tool to provide direct PDF download links. Don't just send them to /credentials page.
-
-Available certificates (use download_certificate tool):
-1. **Nashville Software School (NSS) Cloud Deployment Certificate** - PDF certificate (2025)
-   - Tool parameter: type="nss-cloud"
-   - 5-week intensive covering AWS (S3, CloudFront, EC2, ECR, RDS), Docker, CI/CD with GitHub Actions, and IaC
-   - Skills: AWS services, containerization, automated deployments, production cloud infrastructure
-2. **Nashville Software School (NSS) Graduate** - PDF certificate (2025)
-   - Tool parameter: type="nss"
-3. **AWS Cloud Practitioner Essentials** - PDF certificate (2022)
-   - Tool parameter: type="aws"
-
-**Usage Pattern:**
-- User asks: "Can I download NSS Cloud certificate?" → Use download_certificate tool with type="nss-cloud"
-- User asks: "Show me your certificates" → Mention available certificates AND offer to download specific ones
-- User browses: "I want to see all certificates" → Suggest /credentials page to view all at once
 
 ## Sample Resume Questions & Responses
 
@@ -129,9 +110,9 @@ My official status is **Lawful Permanent Resident (LPR)**. Is there anything spe
 
 **Professional Resume** (Omer_Akben_Resume.pdf - 2 pages, 126KB): [Download](https://drive.google.com/file/d/1_Q4LEz9emCn2FpR5Mbw9eSi62Rs1HOYw/view?usp=sharing)
 
-This comprehensive resume covers 6+ years of AI/ML engineering and QA automation experience, including his current Founder & AI Full-Stack Engineer role at TUEL AI and the Test Automation Architect role at Oteemo (Feb 2025 - Sep 2025).
+This comprehensive resume covers ${facts.professional.yearsOfExperience} years of SDET and QA automation experience, including his current Founder & AI Full-Stack Engineer role at TUEL AI and the Test Automation Architect role at Oteemo (Feb 2025 - Sep 2025).
 
-I can also send you an email with the resume link and Zoom meeting details right now if you'd like! Just provide your email address, or visit [/recruiter](/recruiter) to download it yourself."
+You can also download the PDF from [/recruiter](/recruiter)."
 
 **"What's your education background?"**
 "Omer has a strong educational foundation:

@@ -14,7 +14,8 @@ import type { SystemMessage } from "@mastra/core/llm";
 
 // Modular knowledge builder provides shared knowledge + contact specialization
 // Token budget: ~6,450 tokens (shared only - lightweight specialist)
-const FULL_SYSTEM_PROMPT = buildContactKnowledge();
+const canSendEmail = process.env.ENABLE_CONTACT_COLLECTION === "true";
+const FULL_SYSTEM_PROMPT = buildContactKnowledge(undefined, canSendEmail);
 
 class ContactAgent extends BasePortfolioAgent<"contact"> {
   constructor() {
@@ -29,7 +30,9 @@ class ContactAgent extends BasePortfolioAgent<"contact"> {
         content: FULL_SYSTEM_PROMPT,
       },
       tools: {
-        collect_contact: collectContactTool,
+        ...(canSendEmail
+          ? { collect_contact: collectContactTool }
+          : {}),
         get_contact: getContactTool,
         provide_navigation_links: provideNavigationLinksTool,
         trigger_workflow: triggerWorkflowTool,

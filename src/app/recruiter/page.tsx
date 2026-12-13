@@ -1,8 +1,10 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { credentials } from "@/data/credentials";
 import { facts } from "@/data/facts";
 import { projects } from "@/data/projects";
+import { getLiveProductionProjects } from "@/lib/agent-knowledge/helpers/project-queries";
 import { createMetadata } from "@/lib/metadata";
 import { formatElonAcademicProofLine } from "@/lib/proof";
 import { Linkedin } from "@/components/brand-icons";
@@ -15,6 +17,7 @@ import {
   FileText,
   FileUser,
   Mail,
+  MapPin,
   Rocket,
   TrendingUp,
   Zap,
@@ -41,9 +44,11 @@ const tldr = {
   preferredRoles: facts.professional.workPreferences.roles,
 };
 
-const liveProjectsCount = projects.filter(
-  (project) => project.status === "completed" && project.demoUrl
-).length;
+const liveProjectsCount = getLiveProductionProjects().length;
+const certificates = credentials.filter((credential) => credential.certificateUrl);
+const awsCourse = facts.certifications.find(
+  (course) => course.issuer === "Amazon Web Services"
+);
 const totalProjectsCount = projects.length;
 const clientProjectsCount = 3;
 
@@ -65,7 +70,7 @@ export default function RecruiterPage() {
                 <div className="relative w-40 h-40 md:w-48 md:h-48 rounded-full overflow-hidden border-4 border-brand-primary shadow-2xl ring-4 ring-brand-primary/20">
                   <Image
                     src="/assets/me.jpeg"
-                    alt="Omer Akben - Profile Photo"
+                    alt={facts.personal.fullName}
                     width={192}
                     height={192}
                     className="w-full h-full object-cover"
@@ -73,10 +78,10 @@ export default function RecruiterPage() {
                   />
                 </div>
                 {/* Status Badge */}
-                <div className="absolute top-0 -right-4 md:-right-6 flex items-center gap-1.5 px-3 py-1.5 bg-badge-emerald text-white text-xs font-semibold rounded-none shadow-lg">
+                <div className="absolute top-0 -right-4 md:-right-6 flex items-center gap-1.5 px-3 py-1.5 bg-synth-volt text-synth-volt-fg text-xs font-semibold rounded-none shadow-lg">
                   <div
                     aria-hidden="true"
-                    className="w-2 h-2 bg-white rounded-full motion-safe:animate-pulse"
+                    className="w-2 h-2 bg-current rounded-full motion-safe:animate-pulse"
                   />
                   Open to Work
                 </div>
@@ -94,7 +99,7 @@ export default function RecruiterPage() {
               <h1 className="text-5xl md:text-6xl font-bold text-text-1 tracking-tight">
                 Omer{" "}
                 <span className="bg-synth-volt px-2 text-synth-volt-fg">
-                  &quot;Ozzy&quot;
+                  &quot;{facts.personal.nickname}&quot;
                 </span>{" "}
                 Akben
               </h1>
@@ -105,27 +110,16 @@ export default function RecruiterPage() {
 
               <p className="text-lg text-text-2 max-w-2xl mx-auto">
                 {tldr.experience} of SDET and quality engineering, now building
-                production AI systems and full-stack applications
+                production AI systems and full-stack applications.
               </p>
 
-              {/* Quick Stats */}
-              <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
-                <Badge variant="outline" className="text-sm px-4 py-2">
-                  <Clock className="w-4 h-4 mr-2" />
-                  {tldr.availability}
-                </Badge>
-                <Badge variant="outline" className="text-sm px-4 py-2">
-                  <Briefcase className="w-4 h-4 mr-2" />
-                  {liveProjectsCount} Live Projects
-                </Badge>
-                <Badge variant="outline" className="text-sm px-4 py-2">
-                  <Award className="w-4 h-4 mr-2" />
-                  AWS Certified
-                </Badge>
-              </div>
+              <p className="mx-auto max-w-2xl text-text-1">{tldr.availability}.</p>
+              <p className="mx-auto max-w-2xl text-sm text-text-2">
+                {facts.professional.workAuthorization.summary}.
+              </p>
 
               {/* Primary CTA - Download Resume */}
-              <div className="pt-6">
+              <div className="pt-2">
                 <Button
                   asChild
                   size="lg"
@@ -140,6 +134,24 @@ export default function RecruiterPage() {
                   </a>
                 </Button>
               </div>
+
+              {/* Quick Stats */}
+              <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
+                <Badge variant="outline" className="text-sm px-4 py-2">
+                  <MapPin className="w-4 h-4 mr-2" />
+                  {tldr.location}
+                </Badge>
+                <Badge variant="outline" className="text-sm px-4 py-2">
+                  <Briefcase className="w-4 h-4 mr-2" />
+                  {liveProjectsCount} Live Projects
+                </Badge>
+                {awsCourse && (
+                  <Badge variant="outline" className="text-sm px-4 py-2">
+                    <Award className="mr-2 h-4 w-4 shrink-0" />
+                    {awsCourse.name}
+                  </Badge>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -152,9 +164,9 @@ export default function RecruiterPage() {
                 <Rocket className="h-6 w-6 text-brand-primary" />
               </div>
               <div>
-                <CardTitle className="text-3xl">
+                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
                   Production Portfolio Metrics
-                </CardTitle>
+                </h2>
                 <p className="text-text-2 text-sm mt-1">
                   Live systems demonstrating production-ready skills
                 </p>
@@ -174,17 +186,17 @@ export default function RecruiterPage() {
                     Live Projects
                   </div>
                   <Badge variant="outline" className="text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-green-500 mr-1.5 animate-pulse" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-brand-primary mr-1.5 motion-safe:animate-pulse" />
                     Public URLs
                   </Badge>
                 </div>
               </div>
 
               {/* Client Projects */}
-              <div className="group relative text-center p-6 bg-surf-1 rounded-xl border border-border-line hover:border-green-500/50 transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-                <div className="absolute inset-0 bg-green-500/5 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl" />
+              <div className="group relative text-center p-6 bg-surf-1 rounded-xl border border-border-line hover:border-brand-primary/50 transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
+                <div className="absolute inset-0 bg-brand-primary/5 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl" />
                 <div className="relative">
-                  <div className="text-4xl font-bold text-green-600 mb-2 group-hover:scale-110 transition-transform">
+                  <div className="text-4xl font-bold text-brand-primary mb-2 group-hover:scale-110 transition-transform">
                     {clientProjectsCount}
                   </div>
                   <div className="text-sm font-medium text-text-1 mb-2">
@@ -256,7 +268,7 @@ export default function RecruiterPage() {
               <Button asChild size="lg" className="w-full">
                 <Link href="/projects">
                   <Briefcase className="mr-2 h-5 w-5" />
-                  View All Live Projects →
+                  View All Projects
                 </Link>
               </Button>
             </div>
@@ -271,7 +283,7 @@ export default function RecruiterPage() {
                 <Zap className="h-6 w-6 text-accent-primary" />
               </div>
               <div>
-                <CardTitle className="text-3xl">TL;DR</CardTitle>
+                <h2 className="text-3xl font-bold tracking-tight">TL;DR</h2>
                 <p className="text-text-2 text-sm mt-1">
                   Quick overview for busy recruiters
                 </p>
@@ -282,12 +294,12 @@ export default function RecruiterPage() {
             {/* Key Info Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl bg-brand-primary/5 border border-border-line">
-                <Clock className="h-5 w-5 text-brand-primary mb-2" />
+                <MapPin className="h-5 w-5 text-brand-primary mb-2" />
                 <p className="text-xs font-medium text-text-2 mb-1">
-                  Availability
+                  Location
                 </p>
                 <p className="text-lg font-bold text-text-1">
-                  {tldr.availability}
+                  {tldr.location}
                 </p>
               </div>
 
@@ -365,12 +377,11 @@ export default function RecruiterPage() {
                 <FileText className="h-6 w-6 text-brand-primary" />
               </div>
               <div>
-                <CardTitle className="text-3xl">
+                <h2 className="text-3xl font-bold tracking-tight">
                   Professional Documents
-                </CardTitle>
+                </h2>
                 <p className="text-text-2 text-sm mt-1">
-                  Resume, portfolio, and certifications - choose your preferred
-                  format
+                  Download my resume and certificates as PDFs.
                 </p>
               </div>
             </div>
@@ -379,19 +390,19 @@ export default function RecruiterPage() {
             <div className="space-y-8">
               {/* Resume Section */}
               <div>
-                <h2 className="text-sm font-semibold text-text-1 mb-3 flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-text-1 mb-3 flex items-center gap-2">
                   <FileText className="h-4 w-4 text-brand-primary" />
                   Resume
-                </h2>
+                </h3>
                 <div className="max-w-md">
                   {/* Professional Resume PDF */}
                   <div className="p-4 border border-border-line rounded-lg bg-surf-1 space-y-2">
                     <div className="flex items-center gap-2">
                       <FileText className="h-5 w-5 text-brand-primary" />
-                      <h3 className="font-medium text-text-1">Professional Resume (PDF)</h3>
+                      <h4 className="font-medium text-text-1">Professional Resume (PDF)</h4>
                     </div>
                     <p className="text-xs text-text-2">Comprehensive 2-page PDF • 126KB</p>
-                    <p className="text-xs text-text-3">6+ years of AI/ML engineering and QA automation experience</p>
+                    <p className="text-xs text-text-3">{tldr.experience} in SDET and QA automation, plus AI and full-stack projects</p>
                     <div className="space-y-1.5">
                       <Button
                         asChild
@@ -404,7 +415,7 @@ export default function RecruiterPage() {
                           download="Omer_Akben_Resume.pdf"
                         >
                           <Download className="mr-2 h-4 w-4" />
-                          Download PDF
+                          Download Resume
                         </a>
                       </Button>
                     </div>
@@ -414,68 +425,29 @@ export default function RecruiterPage() {
 
               {/* Certifications Section */}
               <div>
-                <h2 className="text-sm font-semibold text-text-1 mb-3 flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-text-1 mb-3 flex items-center gap-2">
                   <Award className="h-4 w-4 text-brand-primary" />
-                  Certifications
-                </h2>
-                <div className="space-y-2">
-                  <div className="p-3 border border-border-line rounded-lg bg-surf-1">
-                    <p className="text-sm font-medium text-text-1 mb-2">
-                      Nashville Software School Graduate (2025)
-                    </p>
-                    <Button
-                      asChild
-                      size="sm"
-                      className="w-full bg-synth-volt text-synth-volt-fg"
-                    >
-                      <a
-                        href="/assets/Omer-Akben-NSS-Certificate.pdf"
-                        download="Omer_Akben_NSS_Certificate.pdf"
-                      >
-                        <Download className="mr-2 h-4 w-4" />
-                        Download Certificate
-                      </a>
-                    </Button>
-                  </div>
-
-                  <div className="p-3 border border-border-line rounded-lg bg-surf-1">
-                    <p className="text-sm font-medium text-text-1 mb-2">
-                      NSS Cloud Deployment Certificate (2025)
-                    </p>
-                    <Button
-                      asChild
-                      size="sm"
-                      className="w-full bg-synth-volt text-synth-volt-fg"
-                    >
-                      <a
-                        href="/assets/Omer-Akben-NSS-Cloud-Certificate.pdf"
-                        download="Omer_Akben_NSS_Cloud_Certificate.pdf"
-                      >
-                        <Download className="mr-2 h-4 w-4" />
-                        Download Certificate
-                      </a>
-                    </Button>
-                  </div>
-
-                  <div className="p-3 border border-border-line rounded-lg bg-surf-1">
-                    <p className="text-sm font-medium text-text-1 mb-2">
-                      AWS Cloud Practitioner Essentials (2022)
-                    </p>
-                    <Button
-                      asChild
-                      size="sm"
-                      className="w-full bg-synth-volt text-synth-volt-fg"
-                    >
-                      <a
-                        href="/assets/Omer-Akben-AWS-Certificate.pdf"
-                        download="Omer_Akben_AWS_Certificate.pdf"
-                      >
-                        <Download className="mr-2 h-4 w-4" />
-                        Download Certificate
-                      </a>
-                    </Button>
-                  </div>
-                </div>
+                  Certificates
+                </h3>
+                <ul className="space-y-2">
+                  {certificates.map(({ id, title, date, certificateUrl }) => (
+                    <li key={id} className="rounded-lg border border-border-line bg-surf-1 p-3">
+                      <p className="mb-2 text-sm font-medium text-text-1">
+                        {title} ({date})
+                      </p>
+                      <Button asChild size="sm" className="w-full">
+                        <a
+                          href={certificateUrl}
+                          download
+                          aria-label={`Download Certificate for ${title}`}
+                        >
+                          <Download className="mr-2 h-4 w-4" />
+                          Download Certificate
+                        </a>
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
 
@@ -488,7 +460,7 @@ export default function RecruiterPage() {
             >
               <Link href="/projects">
                 <FileText className="mr-2 h-5 w-5" />
-                View Portfolio & Projects
+                View All Projects
               </Link>
             </Button>
           </CardContent>
@@ -502,10 +474,9 @@ export default function RecruiterPage() {
                 <Mail className="h-6 w-6 text-brand-primary" />
               </div>
               <div>
-                <CardTitle className="text-3xl">Let&apos;s Connect</CardTitle>
+                <h2 className="text-3xl font-bold tracking-tight">Let&apos;s Connect</h2>
                 <p className="text-text-2 text-sm mt-1">
-                  Ready to discuss opportunities? I typically respond within 24
-                  hours
+                  Ready to discuss an opportunity?
                 </p>
               </div>
             </div>
@@ -516,11 +487,11 @@ export default function RecruiterPage() {
               <Button
                 asChild
                 size="lg"
-                className="w-full bg-surf-0 hover:bg-surf-1 text-text-1"
+                className="h-auto min-h-10 w-full whitespace-normal bg-surf-0 text-text-1 hover:bg-surf-1"
               >
                 <a href={`mailto:${facts.personal.email}`}>
                   <Mail className="mr-2 h-5 w-5" />
-                  <span className="font-semibold">
+                  <span className="min-w-0 font-semibold wrap-anywhere">
                     Email: {facts.personal.email}
                   </span>
                   <ExternalLink className="ml-2 h-4 w-4 opacity-70" />
@@ -537,11 +508,11 @@ export default function RecruiterPage() {
                   className="w-full justify-start bg-surf-0 hover:bg-surf-1 text-text-1"
                 >
                   <a
-                    href="https://linkedin.com/in/omerakben"
+                    href={facts.social.linkedin}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <Linkedin className="mr-2 h-5 w-5 text-[#0A66C2]" />
+                    <Linkedin aria-hidden="true" className="mr-2 h-5 w-5 text-brand-primary" />
                     <span className="font-semibold">LinkedIn</span>
                     <ExternalLink className="ml-auto h-4 w-4 opacity-70" />
                   </a>
@@ -564,7 +535,7 @@ export default function RecruiterPage() {
 
             {/* Response Time Badge */}
             <div className="flex items-center justify-center gap-2 pt-4 pb-2 text-sm text-text-2">
-              <Clock className="h-4 w-4 text-green-500" />
+              <Clock className="h-4 w-4 text-brand-primary" />
               <span>
                 Usually responds within{" "}
                 <strong className="text-text-1">24 hours</strong>

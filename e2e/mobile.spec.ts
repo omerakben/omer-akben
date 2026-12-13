@@ -1,14 +1,26 @@
-import { expect, test } from "@/test-utils/playwright-chat";
+import { expect, test, visitHydrated } from "@/test-utils/playwright-chat";
 
 test.use({
   viewport: { width: 390, height: 844 },
-  userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
+  isMobile: true,
+  hasTouch: true,
 });
 
-test.skip("mobile home loads and recruiter CTA visible", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("header")).toBeVisible();
+test("mobile menu reaches the recruiter page and downloads the résumé", async ({ page }) => {
+  await visitHydrated(page);
+  await page.getByRole("banner").getByRole("button", { name: "Open menu" }).tap();
+  const menu = page.getByRole("dialog", { name: "Navigation Menu" });
+  await menu.getByRole("link", { name: /^Recruiters$/i }).tap();
+  await expect(menu).toBeHidden();
+  await expect(page).toHaveURL(/\/recruiter$/);
 
-  await page.goto("/recruiter");
-  await expect(page.getByRole("button", { name: /download/i })).toBeVisible();
+  // The hero CTA precedes a second copy in the Professional Documents section.
+  const resume = page.getByRole("main").getByRole("link", { name: "Download Resume", exact: true }).first();
+  await expect(resume).toBeVisible();
+  await expect(resume).toHaveAttribute("href", "/assets/Omer_Akben_Resume.pdf");
+  const download = page.waitForEvent("download");
+  await resume.tap();
+  const pdf = await download;
+  expect(pdf.suggestedFilename()).toBe("Omer_Akben_Resume.pdf");
+  expect(await pdf.failure()).toBeNull();
 });

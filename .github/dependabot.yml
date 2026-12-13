@@ -2,6 +2,7 @@ version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: "pre-deployment"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -36,3 +37,9 @@ updates:
       # @types/node: follows the Node runtime major (.nvmrc and engines, Node 26).
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "pre-deployment"
+    schedule:
+      interval: "weekly"
+      day: "monday"

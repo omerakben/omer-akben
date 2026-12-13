@@ -6,8 +6,7 @@
  *
  * Request Body:
  * - messages: Array of conversation messages (role + content)
- * - userId: Optional user ID for semantic memory personalization
- * - threadId: Optional thread ID for conversation context
+ * - threadId: Optional opaque thread ID for caching suggestions
  *
  * Response:
  * - entities: Extracted person type, topic, project, confidence
@@ -16,8 +15,7 @@
  */
 
 import { logError } from "@/lib/log";
-import { RedisMemoryManager } from "@/lib/memory/redis-memory";
-import type { SemanticMemory } from "@/lib/memory/types";
+import { isPersistentThreadId } from "@/lib/mastra/memory/thread-id";
 import {
   FollowupRequest,
   type FollowupRequestType,
@@ -27,12 +25,13 @@ import { followupCache } from "@/lib/followups/cache";
 
 export const maxDuration = 10; // Follow-up generation should be fast
 
-const memoryManager = new RedisMemoryManager();
-
 function ensureJsonResponse(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "private, no-store",
+    },
   });
 }
 
@@ -58,7 +57,7 @@ export async function GET(req: Request) {
 
   try {
     // Check cache for existing suggestions
-    const cached = followupCache.get(threadId);
+    const cached = isPersistentThreadId(threadId) ? followupCache.get(threadId) : null;
 
     if (cached) {
       return ensureJsonResponse(cached, 200);
@@ -101,24 +100,12 @@ export async function POST(req: Request) {
     );
   }
 
-  const { messages, userId, threadId, context }: FollowupRequestType =
+  const { messages, threadId, context }: FollowupRequestType =
     parsed.data;
 
   try {
-    // Load semantic memory for personalization (if userId provided)
-    let semanticMemory: SemanticMemory | null = null;
-    if (userId && userId !== "anonymous") {
-      semanticMemory = await memoryManager.getSemantic<SemanticMemory>(userId);
-    }
-
-    // Generate dynamic follow-ups with GPT-4o-mini
-    const followups = await generateDynamicFollowups({
-      messages,
-      userId,
-      threadId,
-      semanticMemory,
-      context,
-    });
+    // A public request cannot identify a profile. Use only this conversation.
+    const followups = await generateDynamicFollowups({ messages, context });
 
     // Handle generation failure (null return from generator)
     if (!followups) {
@@ -131,6 +118,7 @@ export async function POST(req: Request) {
       );
     }
 
+    if (isPersistentThreadId(threadId)) followupCache.set(threadId, followups);
     return ensureJsonResponse(followups, 200);
   } catch (error) {
     logError("suggest-followups:POST", error);

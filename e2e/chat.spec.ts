@@ -1,124 +1,58 @@
-import { expect, test } from "@/test-utils/playwright-chat";
+import {
+  expect,
+  openOzzy,
+  sendOzzyMessage,
+  stubFollowups,
+  test,
+  visitHydrated,
+} from "@/test-utils/playwright-chat";
 
-// Exercise the real chat UI with deterministic API responses and no paid services.
+// Each test gets a new browser context and a thread-specific, in-memory API fixture.
 test.describe("Chat Functionality", () => {
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.removeItem("chat_thread_id");
-
-      Object.keys(localStorage)
-        .filter((key) => key.startsWith("thread_"))
-        .forEach((key) => localStorage.removeItem(key));
-    });
-    await page.goto("/", { waitUntil: "networkidle" });
-
-    // Wait for hydration to complete
-    await page.waitForTimeout(1500);
-
-    // Select the public chat control by its exact accessible name.
-    await page
-      .getByRole("button", {
-        name: "Open AI Ozzy chat (cmd/ctrl+K)",
-        exact: true,
-      })
-      .waitFor({
-        state: "visible",
-        timeout: 10000,
-      });
+    await visitHydrated(page);
   });
 
-  test.skip("should open and close chat sidebar", async ({ page }) => {
-    // Find and click the chat button to open sidebar
-    const chatButton = page.locator('button[aria-label*="chat" i]').last();
-    await chatButton.click();
-
-    // Verify sidebar is visible
-    const sidebar = page.locator('[role="dialog"], aside').filter({
-      hasText: /Ozzy|AI|Chat/i,
-    });
-    await expect(sidebar).toBeVisible();
-
-    // Close the sidebar
-    const closeButton = page.locator('button[title*="Close" i]').first();
-    await closeButton.click();
-
-    // Verify sidebar is closed
-    await expect(sidebar).not.toBeVisible();
+  test("reopens the sidebar without losing an unsent draft", async ({ page }) => {
+    const sidebar = await openOzzy(page);
+    await sidebar.getByRole("textbox").fill("A draft to finish later");
+    await sidebar.getByRole("button", { name: "Close sidebar" }).click();
+    await expect(sidebar).toBeHidden();
+    await openOzzy(page);
+    await expect(sidebar.getByRole("textbox")).toHaveValue("A draft to finish later");
   });
 
-  test.skip("should send a message and receive a response", async ({ page }) => {
-    // Open chat sidebar
-    const chatButton = page.locator('button[aria-label*="chat" i]').last();
-    await chatButton.click();
-
-    // Wait for chat interface to load
-    await page.waitForSelector('textarea, input[type="text"]');
-
-    // Type and send a message
-    const messageInput = page.locator('textarea, input[type="text"]').first();
-    await messageInput.fill("Hello, what can you help me with?");
-
-    const sendButton = page.locator('button[type="submit"]').first();
-    await sendButton.click();
-
-    // Wait for user message to appear
-    await expect(
-      page.locator("text=Hello, what can you help me with?")
-    ).toBeVisible();
-
-    // Wait for assistant response (with timeout for API call)
-    await expect(
-      page.locator('[class*="message"], [data-role="assistant"]').filter({
-        hasText: /.+/,
-      })
-    ).toBeVisible({ timeout: 15000 });
+  test("submits one user message and renders one complete response", async ({ page }) => {
+    const sidebar = await openOzzy(page);
+    const message = "Hello, what can you help me with?";
+    await sendOzzyMessage(page, message);
+    const messages = sidebar.locator(".chat-message");
+    await expect(messages).toHaveCount(2);
+    await expect(messages.first()).toHaveText(message);
+    await expect(messages.last().getByRole("link", { name: "Omer's portfolio" })).toHaveCount(1);
+    await expect(messages.last()).toContainText("Paragraph 8:");
+    await expect(sidebar.getByRole("textbox")).toBeEnabled();
   });
 
-  test.skip("should render markdown in messages", async ({ page }) => {
-    // Open chat sidebar
-    const chatButton = page.locator('button[aria-label*="chat" i]').last();
-    await chatButton.click();
-
-    // Send a message asking for markdown
-    await page.waitForSelector('textarea, input[type="text"]');
-    const messageInput = page.locator('textarea, input[type="text"]').first();
-    await messageInput.fill("Can you give me a bulleted list of your skills?");
-
-    const sendButton = page.locator('button[type="submit"]').first();
-    await sendButton.click();
-
-    // Wait for response with markdown (lists use <ul> or <li> tags)
-    await expect(page.locator("ul, ol")).toBeVisible({ timeout: 15000 });
+  test("renders a Markdown list inside the reply", async ({ page }) => {
+    const sidebar = await openOzzy(page);
+    await sendOzzyMessage(page, "Can you give me a bulleted list of your skills?");
+    const list = sidebar.locator(".chat-message").getByRole("list");
+    await expect(list).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveCount(3);
   });
 
-  test("should have clickable links with correct attributes", async ({
-    page,
-  }) => {
-    // Open chat sidebar
-    const chatButton = page.getByRole("button", {
-      name: "Open AI Ozzy chat (cmd/ctrl+K)",
-      exact: true,
-    });
-    await chatButton.click();
-
-    // Send a message that should return links
-    await page.waitForSelector('textarea, input[type="text"]');
-    const messageInput = page.locator('textarea, input[type="text"]').first();
-    await messageInput.fill("What's your portfolio website?");
-
-    const sendButton = page.locator('button[type="submit"]').first();
-    await sendButton.click();
-
-    // Wait for response with link
-    const link = page
-      .locator(".chat-message")
-      .getByRole("link", { name: "GitHub", exact: true })
-      .first();
-    await expect(link).toBeVisible({ timeout: 15000 });
-
-    // Verify link attributes
-    await expect(link).toHaveAttribute("target", "_blank");
-    await expect(link).toHaveAttribute("rel", /noopener noreferrer/);
+  test("opens external links safely and keeps internal links in the same tab", async ({ page }) => {
+    const sidebar = await openOzzy(page);
+    await sendOzzyMessage(page, "What's your portfolio website?");
+    const reply = sidebar.locator(".chat-message").last();
+    const external = reply.getByRole("link", { name: "GitHub", exact: true });
+    await expect(external).toHaveAttribute("href", "https://github.com/omerakben");
+    await expect(external).toHaveAttribute("target", "_blank");
+    await expect(external).toHaveAttribute("rel", /noopener noreferrer/);
+    const internal = reply.getByRole("link", { name: "Omer's portfolio" });
+    await expect(internal).toHaveAttribute("href", "https://omerakben.com");
+    await expect(internal).not.toHaveAttribute("target", "_blank");
   });
 
   for (const brightness of ["-3", "-2", "-1", "0", "+1", "+2", "+3", "auto"]) {
@@ -126,25 +60,12 @@ test.describe("Chat Functionality", () => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.evaluate((mode) => localStorage.setItem("brightness-mode", mode), brightness);
       await page.reload({ waitUntil: "networkidle" });
+      await page.waitForTimeout(500);
       if (brightness !== "auto") {
         await expect(page.locator("html")).toHaveAttribute("data-brightness", brightness);
       }
 
-      // Open chat sidebar
-      const chatButton = page.getByRole("button", {
-        name: "Open AI Ozzy chat (cmd/ctrl+K)",
-        exact: true,
-      });
-      await chatButton.click();
-
-      const sidebar = page
-        .locator('[role="dialog"], aside')
-        .filter({
-          has: page.locator('textarea, input[type="text"]'),
-        })
-        .first();
-
-      await expect(sidebar).toBeVisible();
+      const sidebar = await openOzzy(page);
       const scrollContainer = sidebar.locator(".chat-scroll-smooth").first();
       await scrollContainer.evaluate((element) => {
         const originalScroll = element.scrollTo.bind(element);
@@ -160,13 +81,7 @@ test.describe("Chat Functionality", () => {
 
       // Send multiple messages to create scroll
       for (let i = 1; i <= 3; i++) {
-        const messageInput = sidebar
-          .locator('textarea, input[type="text"]')
-          .first();
-        await messageInput.fill(`Test message ${i}`);
-
-        const sendButton = sidebar.locator('button[type="submit"]').first();
-        await sendButton.click();
+        await sendOzzyMessage(page, `Test message ${i}`);
 
         // Wait for each user message to appear in the chat transcript.
         await expect(
@@ -212,93 +127,61 @@ test.describe("Chat Functionality", () => {
     });
   }
 
-  test.skip("should display follow-up question buttons", async ({ page }) => {
-    // Open chat sidebar
-    const chatButton = page.locator('button[aria-label*="chat" i]').last();
-    await chatButton.click();
-
-    // Send a message
-    await page.waitForSelector('textarea, input[type="text"]');
-    const messageInput = page.locator('textarea, input[type="text"]').first();
-    await messageInput.fill("Tell me about your projects");
-
-    const sendButton = page.locator('button[type="submit"]').first();
-    await sendButton.click();
-
-    // Wait for assistant response
-    await page.waitForTimeout(5000);
-
-    // Look for follow-up question buttons (should appear after assistant message)
-    const followUpButtons = page.locator(
-      'button:has-text("View"), button:has-text("Tell me more"), button:has-text("Show"), button[class*="follow-up"], button[class*="suggestion"]'
-    );
-
-    // Should have at least one follow-up button
-    const count = await followUpButtons.count();
-    expect(count).toBeGreaterThan(0);
+  test("reopening a completed turn reuses its suggestions", async ({ page }) => {
+    let requests = 0;
+    page.on("request", (request) => {
+      if (request.url().endsWith("/api/suggest-followups")) requests++;
+    });
+    await stubFollowups(page);
+    const sidebar = await openOzzy(page);
+    await sendOzzyMessage(page, "Tell me about TUEL");
+    const suggestion = sidebar.getByRole("button", { name: /How does TUEL work\?/ });
+    await expect(suggestion).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sidebar).toBeHidden();
+    await openOzzy(page);
+    await expect(suggestion).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(requests).toBe(1);
   });
 
-  test.skip("should persist chat state when expanding to full screen", async ({
-    page,
-  }) => {
-    // Open chat sidebar
-    const chatButton = page.locator('button[aria-label*="chat" i]').last();
-    await chatButton.click();
-
-    // Send a test message
-    await page.waitForSelector('textarea, input[type="text"]');
-    const messageInput = page.locator('textarea, input[type="text"]').first();
-    const testMessage = "This is a state persistence test";
-    await messageInput.fill(testMessage);
-
-    const sendButton = page.locator('button[type="submit"]').first();
-    await sendButton.click();
-
-    // Wait for message to appear
-    await expect(page.locator(`text=${testMessage}`)).toBeVisible();
-
-    // Click expand button to go to full-screen mode
-    const expandButton = page.locator('button[title*="Expand" i]').first();
-    await expandButton.click();
-
-    // Wait for navigation to /chat page
-    await page.waitForURL("**/chat");
-
-    // Verify the test message is still visible on the full-screen page
-    await expect(page.locator(`text=${testMessage}`)).toBeVisible({
-      timeout: 5000,
-    });
+  test("a follow-up button sends another turn and moves the suggestions to the latest reply", async ({ page }) => {
+    await stubFollowups(page);
+    const sidebar = await openOzzy(page);
+    await sendOzzyMessage(page, "Tell me about your projects");
+    const followups = sidebar.getByRole("group", { name: "Suggested follow-up questions" });
+    await followups.getByRole("button", { name: /How does TUEL work\?/ }).click();
+    const messages = sidebar.locator(".chat-message");
+    await expect(messages).toHaveCount(4);
+    await expect(messages.nth(2)).toHaveText("How does TUEL work?");
+    await expect(messages.last().getByRole("link", { name: "Omer's portfolio" })).toBeVisible();
+    await expect(followups).toHaveCount(1);
   });
 
-  test("should handle empty message submission gracefully", async ({
-    page,
-  }) => {
-    // Open chat sidebar
-    const chatButton = page.getByRole("button", {
-      name: "Open AI Ozzy chat (cmd/ctrl+K)",
-      exact: true,
-    });
-    await chatButton.click();
+  test("keeps the conversation when a pinned sidebar expands to the full mobile viewport", async ({ page }) => {
+    const sidebar = await openOzzy(page);
+    await sidebar.getByRole("button", { name: "Pin sidebar", exact: true }).click();
+    await expect(sidebar).toHaveAttribute("aria-modal", "false");
+    const message = "Keep this conversation open as I resize";
+    await sendOzzyMessage(page, message);
+    const answer = sidebar.getByRole("link", { name: "Omer's portfolio" });
+    await expect(answer).toBeVisible();
 
-    await page.waitForSelector('textarea, input[type="text"]');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(sidebar).toHaveAttribute("aria-modal", "true");
+    await expect(sidebar).toHaveCSS("width", "390px");
+    await expect(sidebar.locator(".chat-message").first()).toHaveText(message);
+    await expect(answer).toBeVisible();
+  });
 
-    // Try to submit empty message
-    const sendButton = page.locator('button[type="submit"]').first();
-
-    // Button should be disabled or nothing should happen
-    const isDisabled = await sendButton.isDisabled();
-
-    if (!isDisabled) {
-      // If not disabled, clicking shouldn't create a message
-      await sendButton.click();
-      await page.waitForTimeout(1000);
-
-      // Count messages - should only have initial/welcome messages if any
-      const userMessages = page.locator('[data-role="user"], .user-message');
-      const count = await userMessages.count();
-      expect(count).toBe(0);
-    } else {
-      expect(isDisabled).toBeTruthy();
-    }
+  test("rejects a whitespace-only message via button and keyboard", async ({ page }) => {
+    const sidebar = await openOzzy(page);
+    const input = sidebar.getByRole("textbox");
+    await input.fill("   ");
+    await expect(sidebar.getByRole("button", { name: "Send message" })).toBeDisabled();
+    await input.press("Enter");
+    await expect(input).toHaveValue("   ");
+    await expect(sidebar.locator(".chat-message")).toHaveCount(0);
+    await expect(sidebar.getByRole("button", { name: "Tell me about yourself." })).toBeVisible();
   });
 });

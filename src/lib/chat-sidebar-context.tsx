@@ -1,5 +1,6 @@
 "use client";
 
+import { isPersistentThreadId } from "@/lib/mastra/memory/thread-id";
 import React, {
   createContext,
   useCallback,
@@ -16,21 +17,22 @@ const STORAGE_KEYS = {
 } as const;
 
 const DEFAULT_WIDTH = 480; // px
-const MIN_WIDTH = 320; // px
-const MAX_WIDTH = 800; // px
+export const MIN_WIDTH = 320; // px
+export const MAX_WIDTH = 800; // px
 const THREAD_STORAGE_KEY = "chat_thread_id";
 
-/**
- * Generates a unique thread ID for chat sessions
- * Uses crypto.randomUUID() when available, falls back to timestamp + random string
- */
-const generateThreadId = (): string => {
-  if (typeof crypto !== "undefined" && crypto.randomUUID) {
-    return `thread-${crypto.randomUUID()}`;
-  }
-  // Fallback for environments without crypto.randomUUID
-  return `thread-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-};
+// The ID is a capability for reading this anonymous conversation.
+function generateThreadId() {
+  if (crypto.randomUUID) return `thread-${crypto.randomUUID()}`;
+  // getRandomValues is also available on non-secure development origins.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+  return `thread-${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 interface ChatSidebarContextType {
   isOpen: boolean;
@@ -67,11 +69,11 @@ export function ChatSidebarProvider({
   children: React.ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  // The saved preference. Pinning only takes effect where there is room for
-  // the page beside the sidebar; on narrow screens Ozzy is always an overlay.
+  // Keep the saved pin when a mobile overlay is closed. Only a visible
+  // desktop sidebar can reserve space beside the page.
   const [pinnedPreference, setIsPinnedState] = useState(false);
   const [canPin, setCanPin] = useState(true);
-  const isPinned = pinnedPreference && canPin;
+  const isPinned = isOpen && pinnedPreference && canPin;
   const [width, setWidthState] = useState(DEFAULT_WIDTH);
   const [threadId, setThreadIdState] = useState("");
 
@@ -116,13 +118,17 @@ export function ChatSidebarProvider({
     }
   }, []);
 
-  const openSidebar = useCallback(() => {
-    setIsOpen(true);
-    // Only prevent body scroll when unpinned (pinned sidebar doesn't need this)
-    if (!isPinned) {
-      document.body.classList.add("overflow-hidden");
-    }
-  }, [isPinned]);
+  // Resizing can turn an open panel into an overlay without a button click.
+  useEffect(() => {
+    if (!isOpen || isPinned) return;
+    const { classList } = document.body;
+    if (classList.contains("overflow-hidden")) return;
+
+    classList.add("overflow-hidden");
+    return () => classList.remove("overflow-hidden");
+  }, [isOpen, isPinned]);
+
+  const openSidebar = useCallback(() => setIsOpen(true), []);
 
   // /chat redirects to /?chat=open so a shared chat link still opens Ozzy.
   const handledChatIntent = useRef(false);
@@ -134,11 +140,7 @@ export function ChatSidebarProvider({
   }, [openSidebar]);
 
   const closeSidebar = useCallback(() => {
-    // Don't close if pinned
-    if (isPinned) return;
-
-    setIsOpen(false);
-    document.body.classList.remove("overflow-hidden");
+    if (!isPinned) setIsOpen(false);
   }, [isPinned]);
 
   const toggleSidebar = useCallback(() => {
@@ -158,11 +160,7 @@ export function ChatSidebarProvider({
       console.error("[ChatSidebar] Failed to persist pinned state:", error);
     }
 
-    // If pinning, ensure sidebar is open and restore body scroll
-    if (pinned) {
-      setIsOpen(true);
-      document.body.classList.remove("overflow-hidden");
-    }
+    if (pinned) setIsOpen(true);
   }, []);
 
   const setWidth = useCallback((newWidth: number) => {
@@ -198,18 +196,16 @@ export function ChatSidebarProvider({
 
     try {
       const savedThreadId = localStorage.getItem(THREAD_STORAGE_KEY);
-      if (savedThreadId) {
+      if (isPersistentThreadId(savedThreadId)) {
         setThreadIdState(savedThreadId);
-      } else {
-        // Generate a new unique thread ID for first-time visitors
-        const newThreadId = generateThreadId();
-        localStorage.setItem(THREAD_STORAGE_KEY, newThreadId);
-        setThreadIdState(newThreadId);
+        return;
       }
-    } catch (error) {
-      console.error("[ChatSidebar] Failed to load persisted thread id:", error);
+    } catch {
+      setThreadIdState(generateThreadId());
+      return;
     }
-  }, []);
+    persistThreadId(generateThreadId());
+  }, [persistThreadId]);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -222,7 +218,7 @@ export function ChatSidebarProvider({
       }
 
       const newValue = event.newValue;
-      if (!newValue) {
+      if (!isPersistentThreadId(newValue)) {
         return;
       }
 
@@ -243,14 +239,11 @@ export function ChatSidebarProvider({
     persistThreadId(newThreadId);
   }, [persistThreadId]);
 
-  const clearConversation = useCallback(() => {
-    const newThreadId = generateThreadId();
-    persistThreadId(newThreadId);
-  }, [persistThreadId]);
+  const clearConversation = newChat;
 
   const setThreadId = useCallback(
     (id: string) => {
-      persistThreadId(id);
+      if (isPersistentThreadId(id)) persistThreadId(id);
     },
     [persistThreadId]
   );

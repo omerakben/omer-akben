@@ -35,7 +35,13 @@ export function BrightnessProvider({
   const [brightness, setBrightnessState] = useState<BrightnessMode>("0");
 
   useEffect(() => {
-    const saved = localStorage.getItem("brightness-mode");
+    let saved: string | null;
+    try {
+      saved = localStorage.getItem("brightness-mode");
+    } catch {
+      // A blocked storage area should only disable persistence.
+      return;
+    }
     const validModes: BrightnessMode[] = [
       "-3",
       "-2",
@@ -116,7 +122,11 @@ export function BrightnessProvider({
 
   const setBrightness = (mode: BrightnessMode) => {
     setBrightnessState(mode);
-    localStorage.setItem("brightness-mode", mode);
+    try {
+      localStorage.setItem("brightness-mode", mode);
+    } catch {
+      // The in-memory theme remains usable in private browsing.
+    }
   };
 
   // Memoize context value to prevent unnecessary re-renders

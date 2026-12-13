@@ -9,7 +9,11 @@ import {
   getContactResponseSchema,
 } from "@/lib/tools/zod-schemas";
 
-export const getContact = tool<GetContactInput, GetContactResponse>({
+export const getContact = tool<
+  GetContactInput,
+  GetContactResponse,
+  Record<string, unknown>
+>({
   description: "Retrieve Omer's preferred contact information.",
   inputSchema: getContactInputSchema,
   outputSchema: getContactResponseSchema,

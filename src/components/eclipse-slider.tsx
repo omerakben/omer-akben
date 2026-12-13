@@ -62,8 +62,8 @@ export function EclipseSlider({ inMenu = false }: { inMenu?: boolean }) {
           autoHint
         ) : (
           <>
-            <span className="lg:hidden">Choose Auto in the menu</span>
-            <span className="hidden lg:inline">{autoHint}</span>
+            <span className="@5xl/shell:hidden">Choose Auto in the menu</span>
+            <span className="hidden @5xl/shell:inline">{autoHint}</span>
           </>
         )}{" "}
         or press A for automatic brightness. Use arrows to return to manual

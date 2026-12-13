@@ -12,11 +12,10 @@ describe("statusData", () => {
     expect(statusData.howToUse).toBeDefined();
   });
 
-  it("should provide hero copy and CTAs", () => {
+  it("should provide hero copy and a resume PDF", () => {
     expect(statusData.hero.title).toBeTruthy();
     expect(statusData.hero.subtitle).toBeTruthy();
-    expect(statusData.hero.ctas.chatHref).toBeTruthy();
-    expect(statusData.hero.ctas.resumeHref).toBeTruthy();
+    expect(statusData.hero.resumeHref).toBe("/assets/Omer_Akben_Resume.pdf");
   });
 
   it("should list at least seven capabilities", () => {
@@ -33,6 +32,7 @@ describe("statusData", () => {
     statusData.metrics.forEach((metric) => {
       expect(metric.label).toBeTruthy();
       expect(metric.value).toBeTruthy();
+      expect(metric.value).not.toMatch(/^__.*__$/);
     });
   });
 

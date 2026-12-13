@@ -5,7 +5,7 @@ import {
   setCachedEmbedding,
 } from "@/lib/cache/openai-cache";
 import { getVectorClient } from "@/lib/redis/vector-client";
-import { knnSearch } from "@/lib/redis/vector-search";
+import { isPersistentThreadId } from "@/lib/mastra/memory/thread-id";
 import type { UIMessage } from "ai";
 import OpenAI from "openai";
 
@@ -79,6 +79,7 @@ export class RedisEpisodicMemory {
     threadId: string,
     messages: UIMessage[]
   ): Promise<void> {
+    if (!isPersistentThreadId(threadId)) return;
     const chunks = createChunks(messages);
     if (chunks.length === 0) {
       return;
@@ -90,12 +91,10 @@ export class RedisEpisodicMemory {
     );
 
     // Identify chunks that need embeddings (cache misses)
-    const uncachedIndices: number[] = [];
     const uncachedChunks: string[] = [];
 
     cacheResults.forEach((cachedEmbedding, index) => {
       if (cachedEmbedding === null) {
-        uncachedIndices.push(index);
         uncachedChunks.push(chunks[index]);
       }
     });
@@ -156,8 +155,12 @@ export class RedisEpisodicMemory {
     );
   }
 
-  async search(query: string, limit = 3): Promise<EpisodicMemoryResult[]> {
-    if (!query.trim()) {
+  async search(
+    query: string,
+    threadId: string,
+    limit = 3
+  ): Promise<EpisodicMemoryResult[]> {
+    if (!isPersistentThreadId(threadId) || !query.trim()) {
       return [];
     }
 
@@ -190,22 +193,26 @@ export class RedisEpisodicMemory {
       await recordCacheMiss("embedding");
     }
 
-    // Query Upstash Vector for episodic memory (index=undefined routes to Vector)
-    const matches = await knnSearch(undefined, queryEmbedding, limit, [
-      "threadId",
-      "chunkId",
-      "content",
-      "vector_score",
-    ]);
+    // The validated UUID is safe to interpolate in the Vector filter. Check
+    // each result again before any conversation text reaches the model.
+    const matches = await getVectorClient().query({
+      vector: queryEmbedding,
+      filter: `threadId = '${threadId}'`,
+      topK: limit,
+      includeMetadata: true,
+      includeVectors: false,
+    });
 
-    return matches
-      .map((match) => ({
-        threadId: match.fields.threadId ?? "",
-        chunkId: match.fields.chunkId ?? "",
-        content: match.fields.content ?? "",
-        score: match.score,
-      }))
-      .filter((result) => Boolean(result.threadId));
+    return matches.flatMap(({ metadata, score }) => {
+      if (
+        metadata?.threadId !== threadId ||
+        typeof metadata.chunkId !== "string" ||
+        typeof metadata.content !== "string"
+      ) {
+        return [];
+      }
+      return [{ threadId, chunkId: metadata.chunkId, content: metadata.content, score }];
+    });
   }
 
   /**
@@ -220,7 +227,6 @@ export class RedisEpisodicMemory {
    * @example
    * const memory = new RedisEpisodicMemory();
    * const deletedCount = await memory.cleanup(90);
-   * console.log(`Deleted ${deletedCount} old memories`);
    */
   async cleanup(ttlDays = 90): Promise<number> {
     const cutoffTime = Date.now() - ttlDays * 24 * 60 * 60 * 1000;
@@ -267,9 +273,7 @@ export class RedisEpisodicMemory {
             const timestamp = parseInt(timestampStr, 10);
 
             if (isNaN(timestamp)) {
-              console.warn(
-                `[EpisodicMemory] Invalid timestamp in vector ID: ${vectorId}`
-              );
+              console.warn("[EpisodicMemory] Invalid timestamp in vector ID");
               continue;
             }
 
@@ -277,11 +281,8 @@ export class RedisEpisodicMemory {
             if (timestamp < cutoffTime) {
               idsToDelete.push(vectorId);
             }
-          } catch (error) {
-            console.error(
-              `[EpisodicMemory] Error parsing vector ID ${vectorId}:`,
-              error
-            );
+          } catch {
+            console.error("[EpisodicMemory] Error parsing vector ID");
           }
         }
 
@@ -311,9 +312,8 @@ export class RedisEpisodicMemory {
       }
 
       return idsToDelete.length;
-    } catch (error) {
-      console.error("[EpisodicMemory] Cleanup failed:", error);
-      throw error;
+    } catch {
+      throw new Error("Episodic memory cleanup failed");
     }
   }
 }

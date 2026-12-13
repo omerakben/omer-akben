@@ -1,4 +1,3 @@
-import type { ToolCallOptions } from "ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -56,7 +55,7 @@ describe("tool registry", () => {
           },
         ],
       },
-      {} as ToolCallOptions
+      { toolCallId: "test", messages: [], context: {} }
     );
     expect(result).toEqual(
       expect.objectContaining({
@@ -71,27 +70,6 @@ describe("tool registry", () => {
     );
   });
 
-  // Note: collect_contact tests disabled - require Resend API key and email validation
-  // it("should reject disposable contact emails", async () => {
-  //   const tool = aiToolRegistry.collect_contact;
-  //   expect(tool.execute).toBeDefined();
-  //
-  //   const result = await tool.execute?.(
-  //     {
-  //       name: "Recruiter Rick",
-  //       email: "recruiter@mailinator.com",
-  //       purpose: "hire",
-  //     },
-  //     {} as ToolCallOptions
-  //   );
-  //
-  //   expect(result).toEqual(
-  //     expect.objectContaining({
-  //       success: false,
-  //     })
-  //   );
-  // });
-
   describe("profile performance tool", () => {
     afterEach(() => {
       vi.unstubAllEnvs();
@@ -101,7 +79,7 @@ describe("tool registry", () => {
       vi.stubEnv("NODE_ENV", "test");
       const result = await aiToolRegistry.profile_performance.execute?.(
         { duration: 5000, includeScreenshots: false },
-        {} as ToolCallOptions
+        { toolCallId: "test", messages: [], context: {} }
       );
       expect(result).toEqual(
         expect.objectContaining({

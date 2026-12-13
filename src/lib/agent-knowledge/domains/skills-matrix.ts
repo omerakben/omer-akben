@@ -128,7 +128,7 @@ I build end-to-end AI features with Next.js/TypeScript frontend and FastAPI/Pyth
 **Projects Showcasing Frontend:**
 - **DEADLINE** - Next.js 15 with A- (92/100) UI/UX grade
 - **Tuel Animation Library** - React animation library with 13 NPM packages
-- **This Portfolio** - Next.js 15 with 8 brightness modes, AI chatbot
+- **This Portfolio** - Next.js 16 with 8 brightness modes, AI chatbot
 
 I focus on accessibility (WCAG compliance), performance optimization, and mobile-responsive design. Visit [/skills](/skills) to see the interactive tech showcase with live examples."
 

@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { StatusHero } from "@/components/status/StatusHero";
 
@@ -7,10 +7,8 @@ describe("StatusHero", () => {
   const props = {
     title: "Live Status & Roadmap",
     subtitle: "Transparent build snapshot",
-    ctas: {
-      chatHref: "/?openChat=1",
-      resumeHref: "/assets/Omer_Akben_Resume.pdf",
-    },
+    resumeHref: "/assets/Omer_Akben_Resume.pdf",
+    onOpenChat: vi.fn(),
   };
 
   it("renders hero copy", () => {
@@ -20,15 +18,13 @@ describe("StatusHero", () => {
     expect(screen.getByText(props.subtitle)).toBeVisible();
   });
 
-  it("includes CTA links", () => {
+  it("opens Ozzy in place and offers a direct PDF download", () => {
     render(<StatusHero {...props} />);
 
-    expect(screen.getByRole("link", { name: /open chat/i })).toHaveAttribute(
-      "href",
-      props.ctas.chatHref
-    );
-    expect(
-      screen.getByRole("link", { name: /download resume/i })
-    ).toHaveAttribute("href", props.ctas.resumeHref);
+    fireEvent.click(screen.getByRole("button", { name: /open chat/i }));
+    expect(props.onOpenChat).toHaveBeenCalledOnce();
+    const resume = screen.getByRole("link", { name: /download resume/i });
+    expect(resume).toHaveAttribute("href", props.resumeHref);
+    expect(resume).toHaveAttribute("download");
   });
 });

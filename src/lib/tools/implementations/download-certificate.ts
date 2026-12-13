@@ -56,7 +56,8 @@ const CERTIFICATE_MAP: Record<CertificateType, CertificateDescriptor> = {
 
 export const downloadCertificate = tool<
   DownloadCertificateInput,
-  DownloadCertificateResponse
+  DownloadCertificateResponse,
+  Record<string, unknown>
 >({
   description: "Provide certificate download links for verified achievements.",
   inputSchema: downloadCertificateInputSchema,

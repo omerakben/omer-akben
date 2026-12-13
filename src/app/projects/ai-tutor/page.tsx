@@ -1,7 +1,7 @@
 import { getProjectBySlug } from "@/data/projects";
 import { createMetadata } from "@/lib/metadata";
 import { notFound } from "next/navigation";
-import { ProjectPageContent } from "../_components/project-page-content";
+import { ProjectPageContent } from "@/app/projects/_components/project-page-content";
 
 const slug = "ai-tutor";
 

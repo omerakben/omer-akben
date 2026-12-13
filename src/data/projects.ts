@@ -15,6 +15,7 @@ export interface Project {
   displayOrder?: number;
   demoUrl?: string;
   githubUrl?: string;
+  documentationUrl?: string;
   startDate?: string;
   endDate?: string;
   status?: "completed" | "in-progress" | "planned";
@@ -50,7 +51,6 @@ export const projects: Project[] = [
     category: "tools",
     featured: false,
     displayOrder: 5,
-    demoUrl: "https://deadline-demo.vercel.app",
     githubUrl: "https://github.com/omerakben/deadline",
     startDate: "September 2024",
     endDate: "October 2024",
@@ -83,8 +83,8 @@ export const projects: Project[] = [
     category: "tools",
     featured: true,
     displayOrder: 4,
-    demoUrl: "https://tuel.vercel.app",
     githubUrl: "https://github.com/omerakben/tuel",
+    documentationUrl: "https://github.com/omerakben/tuel/tree/main/docs",
     status: "in-progress",
     startDate: "December 2024",
     endDate: "Ongoing (v2.0.0 June 2025)",

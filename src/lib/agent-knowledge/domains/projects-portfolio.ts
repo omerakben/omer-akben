@@ -13,7 +13,7 @@
  * Token budget: ~8,000 tokens
  */
 
-import { projects } from "@/data/projects";
+import { getProjectBySlug, projects } from "@/data/projects";
 import {
   getFeaturedProjects,
   getLiveProductionProjects,
@@ -23,7 +23,7 @@ import {
   getProjectsWithScreenshots,
   getElonUniversityContext,
   getElonUniversityProjects,
-} from "../helpers/project-queries";
+} from "@/lib/agent-knowledge/helpers/project-queries";
 
 export const projectsPortfolio = `
 <section name="projects-portfolio">
@@ -106,7 +106,7 @@ ${projects
 ${getElonUniversityContext()}
 
 **Cross-Linking Pattern:**
-When user asks about ANY of these Elon projects, mention the other related projects and offer to explore them.
+Only list related projects when asked to explore the initiative.
 
 ---
 
@@ -205,10 +205,7 @@ All projects use modern AI stack (OpenAI/XAI APIs, LangChain/LangGraph, vector s
 - Rate limiting prevents credential harvesting
 - Mobile-responsive (375px-1512px validated)
 
-**Live Deployments:**
-- Frontend: https://deadline-demo.vercel.app
-- Backend API: https://deadline-production.up.railway.app/api/v1/
-- GitHub: https://github.com/omerakben/deadline
+**Source code:** ${getProjectBySlug("capstone-deadline")?.githubUrl}
 
 Check out [/projects/capstone-deadline](/projects/capstone-deadline) for the complete case study with architecture diagrams and development process!"
 
@@ -268,7 +265,7 @@ ${(() => {
 **Testing & Quality:**
 - E2E: Playwright (${projects.filter(p => p.technologies.includes('Playwright')).length} projects), Selenium WebDriver
 - Unit: Vitest, pytest, Jest
-- Projects: DEADLINE (776 unit tests), Tuel Selenium Framework
+- Projects: DEADLINE, Tuel Selenium Framework
 
 **Cloud & Deployment:**
 - Platforms: Vercel, Railway, Azure, AWS

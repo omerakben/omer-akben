@@ -13,53 +13,20 @@ import {
   useChatSidebar,
 } from "@/lib/chat-sidebar-context";
 import { Analytics } from "@vercel/analytics/next";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Toaster } from "sonner";
 
-/**
- * Layout container that applies right margin when sidebar is pinned
- * Handles hydration properly by waiting for client-side mount
- * All children (header, main, footer) naturally fit within this constraint
- */
 function LayoutContainer({ children }: { children: ReactNode }) {
   const { isPinned, width } = useChatSidebar();
-  // Initialize with 0 to match SSR, prevent hydration mismatch
-  const [marginRight, setMarginRight] = useState(0);
-  const [isMounted, setIsMounted] = useState(false);
 
-  // Handle mounting state to prevent hydration mismatch
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  useEffect(() => {
-    // Only apply margin after component mounts and we have client-side state
-    if (!isMounted) return;
-
-    if (isPinned) {
-      setMarginRight(width);
-    } else {
-      setMarginRight(0);
-    }
-  }, [isPinned, width, isMounted]);
-
-  // Use a ref to apply the margin via CSS custom property
-  // This avoids inline style linting issues while maintaining dynamic behavior
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.style.setProperty(
-        "--sidebar-margin",
-        `${marginRight}px`
-      );
-    }
-  }, [marginRight]);
-
+  // The provider restores the pin after hydration. Follow each drag in the
+  // same render as the panel so the page edge stays against the divider.
   return (
     <div
-      ref={containerRef}
-      className="app-shell-container transition-[margin-right] duration-300 ease-out"
+      className="app-shell-container @container/shell"
+      style={
+        { "--sidebar-width": isPinned ? `${width}px` : "0px" } as CSSProperties
+      }
     >
       {children}
     </div>
@@ -79,8 +46,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {children}
               </main>
               <AppFooter />
+              <ScrollToTop />
             </LayoutContainer>
-            <ScrollToTop />
             <ChatSidebar />
             <GlobalChatButton />
             <Toaster richColors position="top-center" />
