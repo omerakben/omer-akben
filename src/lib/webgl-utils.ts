@@ -1,88 +1,4 @@
 /**
- * WebGL Utility Functions
- *
- * Helper functions for WebGL shader implementation with design system integration.
- * Provides color conversion, feature detection, and shader program creation.
- */
-
-/**
- * Converts hex color to RGB float array (0.0-1.0 range) for WebGL uniforms
- *
- * @param hex - Hex color string (e.g., "#10b981" or "10b981")
- * @returns RGB array with values 0.0-1.0 [r, g, b]
- *
- * @example
- * hexToRgb("#10b981") // [0.063, 0.725, 0.506]
- */
-export function hexToRgb(hex: string): [number, number, number] {
-  // Remove # if present
-  const cleanHex = hex.replace(/^#/, '');
-
-  // Validate hex format (3 or 6 characters)
-  if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(cleanHex)) {
-    console.warn(`Invalid hex color format: ${hex}. Using fallback.`);
-    return [0.063, 0.725, 0.506]; // Fallback to emerald green
-  }
-
-  // Handle 3-character shorthand (e.g., #abc -> #aabbcc)
-  const fullHex = cleanHex.length === 3
-    ? cleanHex.split('').map(c => c + c).join('')
-    : cleanHex;
-
-  // Parse RGB components
-  const r = parseInt(fullHex.slice(0, 2), 16) / 255;
-  const g = parseInt(fullHex.slice(2, 4), 16) / 255;
-  const b = parseInt(fullHex.slice(4, 6), 16) / 255;
-
-  return [r, g, b];
-}
-
-/**
- * Reads computed CSS custom property value from document root
- *
- * @param property - CSS custom property name (with or without --)
- * @returns Computed property value (trimmed)
- *
- * @example
- * getCssColorValue("--brand-primary") // "#10b981"
- * getCssColorValue("brand-primary")   // "#10b981"
- */
-export function getCssColorValue(property: string): string {
-  if (typeof window === 'undefined') return '';
-
-  const propertyName = property.startsWith('--') ? property : `--${property}`;
-  const value = getComputedStyle(document.documentElement)
-    .getPropertyValue(propertyName)
-    .trim();
-
-  return value;
-}
-
-/**
- * Feature detection for WebGL support
- *
- * @returns true if WebGL is supported, false otherwise
- *
- * @example
- * if (isWebGLSupported()) {
- *   // Render shader component
- * } else {
- *   // Render fallback
- * }
- */
-export function isWebGLSupported(): boolean {
-  if (typeof window === 'undefined') return false;
-
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-    return gl !== null;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Creates and compiles a WebGL shader
  *
  * @param gl - WebGL rendering context
@@ -102,7 +18,7 @@ function createShader(
   gl.compileShader(shader);
 
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.error('Shader compilation error:', gl.getShaderInfoLog(shader));
+    console.error("Shader compilation error:", gl.getShaderInfoLog(shader));
     gl.deleteShader(shader);
     return null;
   }
@@ -156,7 +72,7 @@ export function createShaderProgram(
   gl.deleteShader(fragmentShader);
 
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.error('Program linking error:', gl.getProgramInfoLog(program));
+    console.error("Program linking error:", gl.getProgramInfoLog(program));
     gl.deleteProgram(program);
     return null;
   }
@@ -184,67 +100,4 @@ export function createBuffer(
   gl.bufferData(target, data, gl.STATIC_DRAW);
 
   return buffer;
-}
-
-/**
- * Gets RGB color values from CSS custom properties for shader uniforms
- * Designed to work with the 8-mode brightness system
- *
- * @param brandProperty - CSS custom property for brand color (default: "--brand-primary")
- * @param accentProperty - CSS custom property for accent color (default: "--accent-primary")
- * @returns Object with brand and accent RGB arrays
- *
- * @example
- * const colors = getShaderColors();
- * gl.uniform3f(uBrandColorLocation, ...colors.brand);
- * gl.uniform3f(uAccentColorLocation, ...colors.accent);
- */
-export function getShaderColors(
-  brandProperty: string = '--brand-primary',
-  accentProperty: string = '--accent-primary'
-): { brand: [number, number, number]; accent: [number, number, number] } {
-  const brandHex = getCssColorValue(brandProperty);
-  const accentHex = getCssColorValue(accentProperty);
-
-  return {
-    brand: brandHex ? hexToRgb(brandHex) : [0.063, 0.725, 0.506], // Fallback: emerald
-    accent: accentHex ? hexToRgb(accentHex) : [0.145, 0.388, 0.922], // Fallback: blue
-  };
-}
-
-/**
- * Sets up a fullscreen quad for shader rendering
- *
- * @param gl - WebGL rendering context
- * @returns Object with position and texture coordinate buffers
- */
-export function createFullscreenQuad(gl: WebGLRenderingContext): {
-  position: WebGLBuffer | null;
-  textureCoord: WebGLBuffer | null;
-  indices: WebGLBuffer | null;
-} {
-  // Fullscreen quad vertices (-1 to 1 in clip space)
-  const positions = new Float32Array([
-    -1.0, -1.0,
-     1.0, -1.0,
-     1.0,  1.0,
-    -1.0,  1.0,
-  ]);
-
-  // Texture coordinates (0 to 1)
-  const textureCoords = new Float32Array([
-    0.0, 0.0,
-    1.0, 0.0,
-    1.0, 1.0,
-    0.0, 1.0,
-  ]);
-
-  // Triangle indices
-  const indices = new Uint16Array([0, 1, 2, 0, 2, 3]);
-
-  return {
-    position: createBuffer(gl, positions, gl.ARRAY_BUFFER),
-    textureCoord: createBuffer(gl, textureCoords, gl.ARRAY_BUFFER),
-    indices: createBuffer(gl, indices, gl.ELEMENT_ARRAY_BUFFER),
-  };
 }

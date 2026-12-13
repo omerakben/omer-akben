@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const routes = [
   { href: "/journey", label: "Journey", icon: Compass },
@@ -42,45 +42,42 @@ export function AppHeader() {
   const [open, setOpen] = useState(false);
   const { openSidebar } = useChatSidebar();
 
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+
   // The sheet is portalled outside the header and survives its trigger hiding.
   useEffect(() => {
-    if (!open) return;
-    const desktop = window.matchMedia("(min-width: 64rem)");
-    const closeOnDesktop = () => {
-      if (desktop.matches) setOpen(false);
-    };
-    desktop.addEventListener("change", closeOnDesktop);
-    return () => desktop.removeEventListener("change", closeOnDesktop);
+    const trigger = menuTrigger.current;
+    if (!open || !trigger || !window.ResizeObserver) return;
+    const observer = new ResizeObserver(() => {
+      if (!trigger.getClientRects().length) setOpen(false);
+    });
+    observer.observe(trigger);
+    return () => observer.disconnect();
   }, [open]);
 
   return (
     <header className="sticky top-0 z-50 border-b-2 border-border-line bg-surf-0/95 backdrop-blur-lg">
-      <div className="container mx-auto w-full max-w-7xl px-2 min-[375px]:px-3 sm:px-6 lg:px-8">
-        <div className="flex h-[4.5rem] items-center gap-1.5 min-[375px]:gap-2 sm:gap-3">
+      <div className="container mx-auto w-full max-w-7xl px-2 @min-[375px]/shell:px-3 @min-[40rem]/shell:px-6 @5xl/shell:px-8">
+        <div className="flex h-[4.5rem] items-center gap-1.5 @min-[375px]/shell:gap-2 @min-[40rem]/shell:gap-3">
           {/* Logo */}
           <Link
             href="/"
             className={cn(
-              "flex shrink-0 items-center justify-center transition-opacity hover:opacity-90 max-sm:mr-1 max-sm:size-12",
+              "flex shrink-0 items-center justify-center transition-opacity hover:opacity-90 @max-[40rem]/shell:mr-1 @max-[40rem]/shell:size-12",
               LOGO_SIZE.className
             )}
             aria-label="Home"
           >
-            <AnimatedBlobContainer
-              size={64}
-              disableCenterDimming={true}
-              className="max-h-full max-w-full rounded-full"
-              asIcon={true}
-            />
+            <AnimatedBlobContainer placement="home" />
           </Link>
 
-          <span className="hidden xl:inline-block bg-synth-volt px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-synth-volt-fg">
+          <span className="hidden @7xl/shell:inline-block bg-synth-volt px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-synth-volt-fg">
             OMER.AKBEN
           </span>
 
           {/* Keep one range mounted when the navigation changes layout. */}
-          <div className="flex flex-1 items-center max-lg:min-w-0 max-lg:justify-center sm:max-lg:pl-8 lg:gap-4">
-            <nav className="hidden flex-1 items-center gap-1 lg:flex">
+          <div className="flex flex-1 items-center @max-5xl/shell:min-w-0 @max-5xl/shell:justify-center @min-[40rem]/shell:@max-5xl/shell:pl-8 @5xl/shell:gap-4">
+            <nav className="hidden flex-1 items-center gap-1 @5xl/shell:flex">
               {routes.map((route, index) => {
                 const Icon = route.icon;
                 return (
@@ -88,11 +85,11 @@ export function AppHeader() {
                     key={route.href}
                     href={route.href}
                     className={cn(
-                      "nav-item flex items-center gap-2 px-3 py-2 lg:max-xl:px-1 lg:max-xl:gap-1 font-mono text-xs font-bold uppercase tracking-wide",
+                      "nav-item flex items-center gap-2 px-3 py-2 @5xl/shell:@max-7xl/shell:px-1 @5xl/shell:@max-7xl/shell:gap-1 font-mono text-xs font-bold uppercase tracking-wide",
                       pathname === route.href
                         ? "text-brand-primary"
                         : "text-text-2 transition-colors hover:text-text-1",
-                      index === 0 && "pl-0 lg:max-xl:pl-0"
+                      index === 0 && "pl-0 @5xl/shell:@max-7xl/shell:pl-0"
                     )}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -102,13 +99,13 @@ export function AppHeader() {
               })}
             </nav>
 
-            <div className="flex w-full max-w-xs items-center gap-2 lg:-mr-2 lg:w-auto lg:max-w-none xl:-mr-6">
+            <div className="flex w-full max-w-xs items-center gap-2 @5xl/shell:-mr-2 @5xl/shell:w-auto @5xl/shell:max-w-none @7xl/shell:-mr-6">
               <EclipseSlider />
 
               <Button
                 size="sm"
                 onClick={openSidebar}
-                className="hidden items-center gap-2 rounded-none border-2 border-border-line bg-synth-volt font-mono text-xs font-bold uppercase text-synth-volt-fg hover:opacity-90 lg:flex"
+                className="hidden items-center gap-2 rounded-none border-2 border-border-line bg-synth-volt font-mono text-xs font-bold uppercase text-synth-volt-fg hover:opacity-90 @5xl/shell:flex"
               >
                 <MessageCircle className="h-4 w-4" />
                 Open Chat
@@ -117,7 +114,7 @@ export function AppHeader() {
           </div>
 
           {/* Mobile actions */}
-          <div className="flex shrink-0 items-center sm:gap-2 lg:hidden">
+          <div className="flex shrink-0 items-center @min-[40rem]/shell:gap-2 @5xl/shell:hidden">
             <Button
               variant="ghost"
               size="sm"
@@ -133,6 +130,7 @@ export function AppHeader() {
                 <Button
                   variant="ghost"
                   size="sm"
+                  ref={menuTrigger}
                   aria-label="Open menu"
                   className="h-11 w-11 p-0"
                 >
