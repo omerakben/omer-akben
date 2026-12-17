@@ -1,3 +1,4 @@
+import { ArchitectureDiagram } from "@/app/projects/_components/architecture-diagram";
 import { Button } from "@/components/ui/button";
 import { getProjectBySlug } from "@/data/projects";
 import { createMetadata } from "@/lib/metadata";
@@ -133,9 +134,11 @@ export default function DeadlineCaseStudyPage() {
             <span className="px-3 py-1 rounded-none text-sm font-medium bg-green-500/10 text-green-400 border border-green-500/20">
               Completed
             </span>
-            <span className="px-3 py-1 rounded-none text-sm font-medium bg-brand-primary/10 text-brand-primary border border-brand-primary/20">
-              Featured
-            </span>
+            {project.featured && (
+              <span className="px-3 py-1 rounded-none text-sm font-medium bg-brand-primary/10 text-brand-primary border border-brand-primary/20">
+                Featured
+              </span>
+            )}
           </div>
 
           <h1 className="text-4xl md:text-5xl font-bold text-text-1 mb-4">
@@ -249,10 +252,9 @@ export default function DeadlineCaseStudyPage() {
                 Application Architecture
               </h3>
             </div>
-            <div className="p-8">
-              <div className="bg-surf-0 border border-border-line rounded-lg p-6 overflow-x-auto">
-                <pre className="text-sm text-text-2 font-mono whitespace-pre">
-                  {`
+            <div className="p-4 sm:p-8">
+              <ArchitectureDiagram id="capstone-deadline-architecture" title="Application Architecture">
+                {`
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Client Layer (Browser)                       │
 │                                                                 │
@@ -337,8 +339,7 @@ export default function DeadlineCaseStudyPage() {
 │  - Frontend: Playwright (A- grade, 92/100 UI/UX)                │
 │  - API Docs: Swagger UI + OpenAPI 3.0 schema                    │
 └─────────────────────────────────────────────────────────────────┘`}
-                </pre>
-              </div>
+              </ArchitectureDiagram>
               <div className="mt-4 text-sm text-text-3">
                 <p className="mb-2">
                   <strong className="text-text-2">Data Flow:</strong> User
