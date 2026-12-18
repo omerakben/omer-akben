@@ -1,3 +1,4 @@
+import { ArchitectureDiagram } from "@/app/projects/_components/architecture-diagram";
 import { Button } from "@/components/ui/button";
 import { getProjectBySlug } from "@/data/projects";
 import { createMetadata } from "@/lib/metadata";
@@ -393,10 +394,9 @@ export default function TuelChatbotCaseStudyPage() {
                 Azure Cloud Architecture
               </h3>
             </div>
-            <div className="p-8">
-              <div className="bg-surf-0 border border-border-line rounded-lg p-6 overflow-x-auto">
-                <pre className="text-sm text-text-2 font-mono whitespace-pre">
-                  {`
+            <div className="p-4 sm:p-8">
+              <ArchitectureDiagram id="tuel-chatbot-architecture" title="Azure Cloud Architecture">
+                {`
 ┌──────────────────────────────────────────────────────────────────┐
 │                    INTERNET / USERS (tuel.ai)                    │
 └────────────────────┬─────────────────────────────────────────────┘
@@ -481,8 +481,7 @@ export default function TuelChatbotCaseStudyPage() {
 │  • OAuth 2.0 (NextAuth.js v5 + Azure AD) - Enterprise SSO         │
 │  • Immutable Audit Logs - Compliance tracking (future)            │
 └───────────────────────────────────────────────────────────────────┘`}
-                </pre>
-              </div>
+              </ArchitectureDiagram>
               <div className="mt-4 text-sm text-text-3 space-y-2">
                 <p>
                   <strong className="text-text-2">Data Flow:</strong> User
