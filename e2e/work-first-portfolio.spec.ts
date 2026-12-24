@@ -1,8 +1,9 @@
+import { visitHydrated } from "@/test-utils/playwright-chat";
 import { expect, test } from "@playwright/test";
 
 test("phone homepage prioritizes project proof and keeps the resume", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await visitHydrated(page, "/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "I build AI systems that show their sources."
   );
@@ -18,7 +19,7 @@ test("phone homepage prioritizes project proof and keeps the resume", async ({ p
 });
 
 test("gallery previews do not require hover and role filters work by keyboard", async ({ page }) => {
-  await page.goto("/projects");
+  await visitHydrated(page, "/projects");
   const proof = page.getByRole("img", { name: "Elon AI project preview" });
   await expect(proof).toBeVisible();
   await expect(proof).toHaveJSProperty("complete", true);
@@ -37,7 +38,7 @@ test("gallery previews do not require hover and role filters work by keyboard", 
 for (const width of [320, 390]) {
   test(`the first project title fits on a ${width}px phone without scrolling`, async ({ page }) => {
     await page.setViewportSize({ width, height: 720 });
-    await page.goto("/projects");
+    await visitHydrated(page, "/projects");
     const reset = page.getByRole("button", { name: "Reset filters" });
     const count = page.getByRole("status");
     const initialCount = await count.innerText();
@@ -70,7 +71,7 @@ for (const width of [320, 390]) {
 
 test("Elon case study names the project before the visible ownership notice and media", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/projects/elon-ai");
+  await visitHydrated(page, "/projects/elon-ai");
   const title = page.getByRole("heading", { level: 1 });
   const notice = page.getByRole("heading", { name: "Elon University Intellectual Property" });
   await expect(title).toBeInViewport({ ratio: 1 });
@@ -85,7 +86,7 @@ test("Elon case study names the project before the visible ownership notice and 
 for (const width of [390, 768]) {
   test(`Projects keeps header chat with no floating overlay at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/projects");
+    await visitHydrated(page, "/projects");
     const launcher = page.getByRole("banner").getByRole("button", { name: "Open chat", exact: true });
     await expect(page.locator("[data-chat-launcher]")).toBeHidden();
     await launcher.press("Enter");
@@ -102,7 +103,7 @@ for (const width of [390, 768]) {
 for (const width of [390, 768, 1024]) {
   test(`Home shows all four architecture tabs and keeps arrow-key selection at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/");
+    await visitHydrated(page, "/");
     const tabs = page.getByRole("tablist", { name: "Architecture and Proof Channels" }).getByRole("tab");
     await expect(tabs).toHaveCount(4);
     const positions = await Promise.all((await tabs.all()).map((tab) => tab.boundingBox()));
@@ -123,7 +124,7 @@ for (const width of [390, 768, 1024]) {
 
 test("compact Elon case study leaves the ownership notice unobscured and preserves chat", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.goto("/projects/elon-ai");
+  await visitHydrated(page, "/projects/elon-ai");
   await expect(page.locator("[data-chat-launcher]")).toBeHidden();
   const launcher = page.getByRole("banner").getByRole("button", { name: "Open chat", exact: true });
   await launcher.press("Enter");
