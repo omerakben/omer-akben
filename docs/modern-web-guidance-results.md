@@ -370,3 +370,24 @@ QA experience and made malformed JSON return 400. Local tests exercise the
 SDK with simulated primary failure and missing credentials. The live sample
 belongs to `6c3799b`. See `work/monday/retest-ai.md` for the transcript and
 `work/monday/AI-review.md` for the review.
+
+## 2026-12-24: Work-first homepage and Projects
+
+The previous homepage gave the eight-stop brightness controls and telemetry
+a full hero column and placed the wave and technology marquee before the
+work grid. Project previews were requested on hover or focus. The review
+candidate gives that hero space to the existing Elon AI product screenshot,
+puts three other projects before the wave, and displays available project
+images without hover. The gallery retains role and technology filtering,
+with the long technology list collapsed by default.
+
+Verified visually at 1440 px and 390 px using a local production-mode
+Chromium build. The mobile introduction showed the projects and résumé
+actions before the screenshot; the Projects filters and gallery fit without
+horizontal scrolling. These checks do not substitute for testing with
+assistive technology or on every browser. The first two added browser tests
+failed on the original views for the expected reasons. Bundle-size checks
+on the standard production build measured 24.86 kB for Home (40 kB limit)
+and 11.6 kB for Projects (15 kB limit), Brotli compressed. The test
+environment reused existing dependencies and placeholder service
+credentials; hosted CI will verify a clean lockfile install.

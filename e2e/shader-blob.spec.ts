@@ -60,6 +60,7 @@ test.describe("Neural Core", () => {
   });
 
   test("renders a 72 px mark at twice the CSS resolution", async ({ page }) => {
+    await core(page).scrollIntoViewIfNeeded();
     await expect(core(page)).toHaveCSS("width", "72px");
     await expect(
       orb(page, "core").locator("canvas[data-live]")
@@ -121,6 +122,7 @@ test.describe("Light and motion", () => {
       page,
     }) => {
       await visit(page);
+      await core(page).scrollIntoViewIfNeeded();
       const presets = page.getByRole("group", {
         name: "8-stop luminosity presets",
       });
@@ -145,6 +147,7 @@ test.describe("Light and motion", () => {
 
   test("responds to live motion preference changes", async ({ page }) => {
     await visit(page);
+    await core(page).scrollIntoViewIfNeeded();
     await expect(orb(page, "core").locator("canvas[data-live]")).toBeVisible();
     const still = await pixels(page);
     await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -161,6 +164,7 @@ for (const failure of ["unavailable", "lost"]) {
     await observeWebGL(page, failure === "unavailable");
     await visit(page);
     if (failure === "lost") {
+      await core(page).scrollIntoViewIfNeeded();
       await expect(
         orb(page, "core").locator("canvas[data-live]")
       ).toBeVisible();

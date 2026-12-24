@@ -1,252 +1,59 @@
-"use client";
-
-import { AnimatedBlobContainer } from "@/components/animated-blob-container";
 import { Button } from "@/components/ui/button";
 import { facts } from "@/data/facts";
-import { useBrightness, type BrightnessMode } from "@/lib/brightness-context";
-import { useChatSidebar } from "@/lib/chat-sidebar-context";
-import {
-  elonOperationalProof,
-  elonProofHighlights,
-  qualityProof,
-} from "@/lib/proof";
-import { cn } from "@/lib/utils";
-import { ArrowRight, Download, Mail, UserCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-
-const BRIGHTNESS_STOPS: readonly { mode: BrightnessMode; label: string }[] = [
-  { mode: "-3", label: "-3" },
-  { mode: "-2", label: "-2" },
-  { mode: "-1", label: "-1" },
-  { mode: "0", label: "0" },
-  { mode: "+1", label: "+1" },
-  { mode: "+2", label: "+2" },
-  { mode: "+3", label: "+3" },
-  { mode: "auto", label: "AUTO" },
-] as const;
 
 export function HeroSectionStatic() {
-  const { isPinned, openSidebar } = useChatSidebar();
-  const { brightness, setBrightness } = useBrightness();
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  const activeBrightness: BrightnessMode = isMounted ? brightness : "0";
-
   return (
-    <section
-      className={cn(
-        "cybersynth-grid relative overflow-hidden border-b-2 border-border-line px-4 py-6 @min-[40rem]/shell:px-6 @5xl/shell:px-8",
-        !isPinned && "@min-[40rem]/shell:py-8 @5xl/shell:py-12"
-      )}
-    >
-      <div className="mx-auto max-w-7xl">
-        <div className="grid grid-cols-1 gap-5 @5xl/shell:grid-cols-12">
-          {/* Left 8 Columns: Thesis, Proof Badges & Primary Actions */}
-          <div className="flex min-w-0 flex-col justify-between gap-5 border-2 border-border-line bg-surf-1 p-4 @min-[40rem]/shell:gap-6 @min-[40rem]/shell:p-8 @5xl/shell:col-span-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-              <span className="font-bold text-synth-red">
-                ● SYSTEM_READY {"//"} ELON UNIVERSITY PRODUCTION
-              </span>
-              <span className="text-text-2">
-                GREEN CARD (LPR) · {facts.personal.location.toUpperCase()}
-              </span>
-            </div>
-
-            <div className="space-y-4">
-              <h1 className="hero-slide-up text-balance text-[clamp(1.75rem,0.75rem+5.5cqi,3rem)] font-black leading-[1.04] tracking-tight text-text-1 @5xl/shell:text-[3.35rem]">
-                I BUILT TUEL SO A UNIVERSITY CAN VERIFY EVERY ANSWER.
-              </h1>
-              <p className="hero-slide-up-delay-1 max-w-2xl text-pretty text-base leading-relaxed text-text-2 @min-[40rem]/shell:text-lg">
-                I’m{" "}
-                <strong className="text-text-1">
-                  {facts.personal.fullName}
-                </strong>
-                , a full-stack AI engineer and founder of{" "}
-                {facts.professional.currentCompany}. At Elon University,
-                students can follow citations from a tutor’s answer back to
-                their course materials.{" "}
-                <Link
-                  href="https://tuel.ai/#demo"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-mono underline underline-offset-4 hover:text-brand-primary"
-                >
-                  Try the demo at tuel.ai
-                </Link>
-                . I also build animation tools and bring{" "}
-                <strong className="text-text-1">
-                  {facts.professional.yearsOfExperience} years of test
-                  automation
-                </strong>{" "}
-                to my AI work.
-              </p>
-            </div>
-
-            <div className="@container/actions space-y-4">
-              {/* Proof Telemetry Strip */}
-              <div className="hero-slide-up-delay-2 grid grid-cols-2 gap-2 text-center font-mono text-xs font-bold *:flex *:items-center *:justify-center *:border-2 *:border-border-line *:px-1 *:py-2 *:uppercase @min-[40rem]/actions:*:px-3.5 @min-[40rem]/actions:flex @min-[40rem]/actions:gap-2.5">
-                {elonProofHighlights.map((chip, index) => (
-                  <span
-                    key={chip.text}
-                    title={chip.title}
-                    className={
-                      index === 0
-                        ? "bg-synth-volt text-synth-volt-fg underline underline-offset-4"
-                        : "bg-surf-0 text-text-1"
-                    }
-                  >
-                    {chip.text}
-                  </span>
-                ))}
-                <span
-                  title="Production token throughput on Elon AI"
-                  className="bg-surf-0 text-text-1"
-                >
-                  {elonOperationalProof.totalTokens} tokens
-                </span>
-              </div>
-
-              {/* Action Row */}
-              <div className="hero-slide-up-delay-3 grid grid-cols-2 gap-2 @min-[40rem]/actions:flex @min-[40rem]/actions:items-center @min-[40rem]/actions:gap-2.5">
-                <Button
-                  asChild
-                  size="lg"
-                  aria-label="View projects by Omer Akben"
-                  className="h-12 @max-[22rem]/actions:col-span-2 @min-[40rem]/actions:h-10 rounded-none border-2 border-border-line bg-synth-volt font-mono text-xs font-bold uppercase text-synth-volt-fg hover:opacity-90"
-                >
-                  <Link href="/projects">
-                    View Projects
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Link>
-                </Button>
-
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  aria-label="Information for recruiters"
-                  className="h-12 @max-[22rem]/actions:col-span-2 @min-[40rem]/actions:h-10 rounded-none border-2 border-border-line bg-surf-0 font-mono text-xs font-bold uppercase text-text-1 hover:border-brand-primary hover:bg-surf-2 hover:text-text-1"
-                >
-                  <Link href="/recruiter">
-                    <UserCheck className="mr-2 h-4 w-4" />
-                    For Recruiters
-                  </Link>
-                </Button>
-
-                <Button
-                  asChild
-                  size="lg"
-                  variant="ghost"
-                  className="rounded-none border-2 border-transparent bg-transparent px-3 @max-[40rem]/actions:has-[>svg]:px-1 font-mono text-xs font-bold uppercase text-text-2 underline-offset-4 hover:bg-transparent hover:text-text-1 hover:underline"
-                >
-                  <a
-                    href="/assets/Omer_Akben_Resume.pdf"
-                    download="Omer_Akben_Resume.pdf"
-                  >
-                    <Download aria-hidden="true" className="mr-2 h-4 w-4" />
-                    Resume.PDF <span className="sr-only">(download)</span>
-                  </a>
-                </Button>
-
-                <Button
-                  asChild
-                  size="lg"
-                  variant="ghost"
-                  aria-label="Contact Omer"
-                  className="rounded-none border-2 border-transparent bg-transparent px-3 @max-[40rem]/actions:has-[>svg]:px-1 font-mono text-xs font-bold uppercase text-text-2 underline-offset-4 hover:bg-transparent hover:text-text-1 hover:underline"
-                >
-                  <Link href="/contact">
-                    <Mail className="mr-2 h-4 w-4" />
-                    Contact
-                  </Link>
-                </Button>
-              </div>
-            </div>
+    <section aria-label="Introduction" className="bg-surf-0 px-4 py-10 @min-[40rem]/shell:px-6 @min-[40rem]/shell:py-16 @5xl/shell:px-8">
+      <div className="mx-auto grid max-w-7xl items-center gap-9 @5xl/shell:grid-cols-[1fr_1fr] @5xl/shell:gap-14">
+        <div className="min-w-0">
+          <p className="mb-5 font-mono text-sm font-semibold text-text-2">
+            {facts.personal.fullName} / Full-stack AI engineer
+          </p>
+          <h1 className="max-w-[13ch] text-balance text-[clamp(2.25rem,1.25rem+4cqi,4.5rem)] font-black leading-[1.02] tracking-tight text-text-1">
+            I build AI systems that show their sources.
+          </h1>
+          <p className="mt-5 max-w-[52ch] text-pretty text-base leading-relaxed text-text-2 @min-[40rem]/shell:text-lg">
+            I founded TUEL AI and built a tutor at Elon University that lets students trace answers back to their course materials. I bring {facts.professional.yearsOfExperience} years of test automation to the systems I ship.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Button asChild className="min-h-11 rounded-none bg-synth-volt px-4 font-semibold text-synth-volt-fg hover:opacity-90">
+              <Link href="/projects" aria-label="View projects by Omer Akben">
+                View projects <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="min-h-11 rounded-none bg-surf-0">
+              <a href="/assets/Omer_Akben_Resume.pdf" download="Omer_Akben_Resume.pdf">
+                <Download aria-hidden="true" className="size-4" /> Download résumé
+              </a>
+            </Button>
           </div>
-
-          {/* Right 4 Columns: 8-Stop Luminosity Fader + Telemetry + Ozzy Core */}
-          <div className="grid grid-cols-1 gap-4 border-2 border-border-line bg-surf-1 p-4 @min-[40rem]/shell:grid-cols-2 @min-[40rem]/shell:p-8 @5xl/shell:col-span-4 @5xl/shell:flex @5xl/shell:flex-col @5xl/shell:justify-between @5xl/shell:p-6">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between font-mono text-xs font-bold">
-                <span className="text-text-1">8-STOP LUMINOSITY FADER</span>
-                <span className="bg-synth-volt px-2 py-0.5 uppercase text-synth-volt-fg">
-                  {activeBrightness}
-                </span>
-              </div>
-
-              <div
-                className="grid auto-rows-[2.75rem] grid-cols-4 gap-1.5"
-                role="group"
-                aria-label="8-stop luminosity presets"
-              >
-                {BRIGHTNESS_STOPS.map((stop) => {
-                  const isActive = activeBrightness === stop.mode;
-                  return (
-                    <button
-                      key={stop.mode}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setBrightness(stop.mode)}
-                      className={
-                        isActive
-                          ? "cursor-pointer border-2 border-border-line bg-synth-volt py-2 font-mono text-xs font-bold text-synth-volt-fg transition-colors"
-                          : "cursor-pointer border-2 border-border-line bg-surf-0 py-2 font-mono text-xs font-bold text-text-1 transition-colors hover:border-brand-primary"
-                      }
-                    >
-                      {stop.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-between gap-2 border-2 border-border-line bg-surf-0 p-4 font-mono text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-text-2">SESSIONS</span>
-                <strong className="text-text-1">
-                  {elonOperationalProof.sessions}
-                </strong>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-text-2">ERROR_RATE</span>
-                <strong className="uppercase text-synth-emerald">
-                  {elonOperationalProof.errorRate}
-                </strong>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-text-2">UNIT_TESTS</span>
-                <strong className="text-text-1">
-                  {qualityProof.unitTests} PASSING
-                </strong>
-              </div>
-            </div>
-
-            {/* Ozzy AI Neural Core Bay (Desktop) */}
-            <div className="hidden @5xl/shell:block relative hero-fade-in-right">
-              <div className="flex items-center justify-between gap-3 border-2 border-border-line bg-surf-0 p-3">
-                <div className="space-y-1 font-mono text-xs">
-                  <div className="font-bold text-synth-red">
-                    ● OZZY_AI {"//"} NEURAL CORE
-                  </div>
-                  <div className="text-text-2">
-                    Click orb or press ⌘K to chat
-                  </div>
-                </div>
-                <div className="shrink-0" title="Talk to my AI twin, Ozzy">
-                  <AnimatedBlobContainer
-                    placement="core"
-                    onClick={openSidebar}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
+          <Link href="/recruiter" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-text-2 underline underline-offset-4 hover:text-text-1">
+            For recruiters <ArrowUpRight aria-hidden="true" className="size-4" />
+          </Link>
         </div>
+        <figure className="min-w-0 overflow-hidden rounded-xl border border-border-line bg-surf-1">
+          <Image
+            src="/elon_ai_img/elon_ai_img.png"
+            alt="Elon AI product preview"
+            width={1968}
+            height={1081}
+            sizes="(min-width: 1280px) 42vw, (min-width: 768px) 85vw, 96vw"
+            preload
+            className="block h-auto w-full"
+          />
+          <figcaption className="flex flex-wrap items-center justify-between gap-x-3 px-4 py-3 @min-[40rem]/shell:px-5">
+            <div className="min-w-0">
+              <p className="font-semibold text-text-1">Elon AI</p>
+              <p className="text-sm text-text-2">A course tutor with clickable citations.</p>
+            </div>
+            <Link href="/projects/elon-ai" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-text-1 underline underline-offset-4">
+              Read the case study <ArrowUpRight aria-hidden="true" className="size-4" />
+            </Link>
+          </figcaption>
+        </figure>
       </div>
     </section>
   );

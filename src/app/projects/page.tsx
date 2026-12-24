@@ -1,242 +1,72 @@
 "use client";
 
-import { PageHeader } from "@/components/page-header";
 import { ProjectCard } from "@/components/project-card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { projects } from "@/data/projects";
-import { Briefcase, Filter } from "lucide-react";
 import { useState } from "react";
 
-// Note: Metadata export not supported in Client Components
-// SEO handled by root layout
-
-type RoleFilter = "All" | "Full-Stack" | "AI" | "QA" | "QA/AI";
-
-const allTechnologies = Array.from(
-  new Set(projects.flatMap((p) => p.technologies))
-).sort();
+const roles = ["All", "Full-Stack", "AI", "QA", "QA/AI"] as const;
+type Role = (typeof roles)[number];
+const allTechnologies = Array.from(new Set(projects.flatMap((p) => p.technologies))).sort();
+const ordered = [...projects].sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
+const grid = "grid gap-5 @3xl/shell:grid-cols-2 @5xl/shell:grid-cols-3";
 
 export default function ProjectsPage() {
-  const [selectedRole, setSelectedRole] = useState<RoleFilter>("All");
-  const [selectedTechnologies, setSelectedTechnologies] = useState<string[]>(
-    []
+  const [role, setRole] = useState<Role>("All");
+  const [tech, setTech] = useState<string[]>([]);
+  const visible = ordered.filter((project) =>
+    (role === "All" || project.role === role) &&
+    (tech.length === 0 || tech.some((item) => project.technologies.includes(item)))
   );
-
-  const toggleTechnology = (tech: string) => {
-    setSelectedTechnologies((prev) =>
-      prev.includes(tech) ? prev.filter((t) => t !== tech) : [...prev, tech]
-    );
-  };
-
-  const resetFilters = () => {
-    setSelectedRole("All");
-    setSelectedTechnologies([]);
-  };
-
-  const filteredProjects = projects.filter((project) => {
-    const roleMatch = selectedRole === "All" || project.role === selectedRole;
-    const techMatch =
-      selectedTechnologies.length === 0 ||
-      selectedTechnologies.some((tech) => project.technologies.includes(tech));
-    return roleMatch && techMatch;
-  });
-
-  // Separate into featured and non-featured, both filtered
-  const featuredProjects = filteredProjects
-    .filter((p) => p.featured)
-    .sort((a, b) => {
-      if (a.displayOrder !== undefined && b.displayOrder === undefined)
-        return -1;
-      if (a.displayOrder === undefined && b.displayOrder !== undefined)
-        return 1;
-      if (a.displayOrder !== undefined && b.displayOrder !== undefined) {
-        return a.displayOrder - b.displayOrder;
-      }
-      return 0;
-    })
-    .slice(0, 5); // Limit to 5 featured projects
-
-  const otherProjects = filteredProjects
-    .filter((p) => !p.featured)
-    .sort((a, b) => {
-      const orderA = a.displayOrder ?? 999;
-      const orderB = b.displayOrder ?? 999;
-      return orderA - orderB;
-    });
+  const featured = visible.filter((project) => project.featured);
+  const more = visible.filter((project) => !project.featured);
 
   return (
-    <div className="py-20 px-4 sm:px-6 lg:px-8">
-      <div className="container mx-auto max-w-7xl">
-        {/* Page Header */}
-        <PageHeader
-          icon={Briefcase}
-          title="Projects"
-          description="A collection of my work in AI, automation, and full-stack development."
-        />
+    <div className="bg-surf-0 px-4 py-10 @min-[40rem]/shell:px-6 @min-[40rem]/shell:py-16 @5xl/shell:px-8">
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-8 max-w-3xl">
+          <p className="mb-3 font-mono text-sm font-semibold text-text-2">Omer Akben / Portfolio</p>
+          <h1 className="text-balance text-[clamp(2.5rem,1.5rem+4cqi,4.5rem)] font-black leading-[1.04] tracking-tight text-text-1">Projects</h1>
+          <p className="mt-4 max-w-[52ch] text-lg text-text-2">
+            AI products, automation, and open-source tools. Open a project to see what I built and how it works.
+          </p>
+        </header>
 
-        {/* Filters */}
-        <Card className="mb-8">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Filter className="w-5 h-5" />
-                Filters
-              </CardTitle>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={resetFilters}
-                className="text-brand-primary"
-              >
-                Reset All
+        <div className="mb-7 border-y border-border-line py-3">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by role">
+            {roles.map((value) =>
+              <Button key={value} variant={role === value ? "default" : "outline"} className="min-h-11 rounded-none" aria-pressed={role === value} onClick={() => setRole(value)}>
+                {value}
               </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Role Filter */}
-            <div>
-              <div className="text-sm font-medium text-text-2 mb-3">Role:</div>
-              <div className="flex flex-wrap gap-2">
-                {(
-                  ["All", "Full-Stack", "AI", "QA", "QA/AI"] as RoleFilter[]
-                ).map((role) => (
-                  <Badge
-                    key={role}
-                    variant={selectedRole === role ? "default" : "outline"}
-                    className="cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:outline-none"
-                    onClick={() => setSelectedRole(role)}
-                    tabIndex={0}
-                    role="button"
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedRole(role);
-                      }
-                    }}
-                  >
-                    {role}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-
-            {/* Technology Filter */}
-            <div>
-              <div className="text-sm font-medium text-text-2 mb-3">
-                Technologies:
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {allTechnologies.map((tech) => (
-                  <Badge
-                    key={tech}
-                    variant={
-                      selectedTechnologies.includes(tech)
-                        ? "default"
-                        : "outline"
-                    }
-                    className="cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:outline-none"
-                    onClick={() => toggleTechnology(tech)}
-                    tabIndex={0}
-                    role="button"
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        toggleTechnology(tech);
-                      }
-                    }}
-                  >
-                    {tech}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Featured Projects Section */}
-        {featuredProjects.length > 0 && (
-          <div className="mb-12">
-            <h2 className="text-2xl font-bold text-text-1 mb-6">
-              Featured Projects
-            </h2>
-            <div className="space-y-6">
-              {/* First Row - 2 Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {featuredProjects.slice(0, 2).map((project, index) => (
-                  <ProjectCard
-                    key={project.id}
-                    title={project.shortTitle || project.title}
-                    description={project.description}
-                    image={project.image}
-                    technologies={project.technologies}
-                    demoUrl={project.demoUrl}
-                    githubUrl={project.githubUrl}
-                    slug={project.slug}
-                    status={project.status}
-                    index={index}
-                    priority={true} // Above the fold - priority load
-                  />
-                ))}
-              </div>
-
-              {/* Second Row - 3 Cards */}
-              {featuredProjects.length > 2 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {featuredProjects.slice(2, 5).map((project, index) => (
-                    <ProjectCard
-                      key={project.id}
-                      title={project.shortTitle || project.title}
-                      description={project.description}
-                      image={project.image}
-                      technologies={project.technologies}
-                      demoUrl={project.demoUrl}
-                      githubUrl={project.githubUrl}
-                      slug={project.slug}
-                      status={project.status}
-                      index={2 + index}
-                    />
-                  ))}
-                </div>
+            )}
+            <Button variant="ghost" className="min-h-11 underline underline-offset-4" onClick={() => { setRole("All"); setTech([]); }}>
+              Reset filters
+            </Button>
+          </div>
+          <details className="mt-2">
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-text-2">
+              Filter by technology{tech.length > 0 ? ` (${tech.length} selected)` : ""}
+            </summary>
+            <div className="flex flex-wrap gap-2 pb-2" role="group" aria-label="Technology options">
+              {allTechnologies.map((value) =>
+                <Button key={value} variant={tech.includes(value) ? "default" : "outline"} className="min-h-11 rounded-none" aria-pressed={tech.includes(value)} onClick={() => setTech((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])}>
+                  {value}
+                </Button>
               )}
             </div>
-          </div>
-        )}
+          </details>
+          <p className="mt-1 text-sm text-text-2" role="status">{visible.length} {visible.length === 1 ? "project" : "projects"}</p>
+        </div>
 
-        {/* Other Projects Section */}
-        {otherProjects.length > 0 && (
-          <div>
-            <h2 className="text-2xl font-bold text-text-1 mb-6">
-              More Projects
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {otherProjects.map((project, index) => (
-                <ProjectCard
-                  key={project.id}
-                  title={project.shortTitle || project.title}
-                  description={project.description}
-                  image={project.image}
-                  technologies={project.technologies}
-                  demoUrl={project.demoUrl}
-                  githubUrl={project.githubUrl}
-                  slug={project.slug}
-                  status={project.status}
-                  index={featuredProjects.length + index}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Empty State */}
-        {filteredProjects.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-text-3">
-              No projects found with the selected filters.
-            </p>
-          </div>
-        )}
+        {featured.length > 0 && <section aria-labelledby="featured-projects" className="mb-12">
+          <h2 id="featured-projects" className="mb-4 text-2xl font-bold tracking-tight text-text-1">Featured projects</h2>
+          <div className={grid}>{featured.map((project) => <ProjectCard key={project.id} project={project} />)}</div>
+        </section>}
+        {more.length > 0 && <section aria-labelledby="more-projects">
+          <h2 id="more-projects" className="mb-4 text-2xl font-bold tracking-tight text-text-1">More projects</h2>
+          <div className={grid}>{more.map((project) => <ProjectCard key={project.id} project={project} />)}</div>
+        </section>}
+        {visible.length === 0 && <p className="py-10 text-text-2">No projects match these filters. Reset filters to see all projects.</p>}
       </div>
     </div>
   );
