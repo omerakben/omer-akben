@@ -88,35 +88,25 @@ export default function ElonAiProjectPage() {
   }
 
   return (
-    <article className="min-h-screen bg-surf-0 py-20">
+    <article className="min-h-screen bg-surf-0 py-6 md:py-20">
       <div className="max-w-6xl mx-auto px-4 md:px-8">
         <Link
           href="/projects"
-          className="inline-flex items-center gap-2 text-text-2 hover:text-text-1 mb-8 transition-colors"
+          className="inline-flex items-center gap-2 text-text-2 hover:text-text-1 min-h-11 mb-2 md:mb-8 transition-colors"
         >
           <ArrowLeft aria-hidden="true" className="w-4 h-4" />
           Back to Projects
         </Link>
 
-        <Card className="mb-8 border-border-line bg-surf-1">
-          <CardContent className="p-6 md:p-8">
-            <div className="flex items-start gap-4">
-              <ShieldCheck className="w-6 h-6 text-brand-primary mt-1" />
-              <div>
-                <h2 className="text-lg font-semibold text-text-1 mb-2">
-                  Elon University Intellectual Property
-                </h2>
-                <p className="text-sm text-text-2">
-                  This flagship deployment is delivered for Elon University and
-                  remains institutional/client IP. Source code is maintained in
-                  private repositories for authorized partners only.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="mb-5 md:mb-10">
+          <h1 className="text-4xl md:text-5xl font-bold text-text-1 mb-4">
+            {project.title}
+          </h1>
+          <p className="text-xl text-text-2 max-w-3xl mb-6">
+            TUEL AI&apos;s flagship deployment at Elon University, built to
+            deliver trustworthy, citation-backed learning support at scale.
+          </p>
 
-        <div className="mb-10">
           <div className="flex flex-wrap items-center gap-3 mb-5">
             <Badge variant="outline" className="text-sm">
               AI Platform
@@ -128,14 +118,6 @@ export default function ElonAiProjectPage() {
               Production
             </Badge>
           </div>
-
-          <h1 className="text-4xl md:text-5xl font-bold text-text-1 mb-4">
-            {project.title}
-          </h1>
-          <p className="text-xl text-text-2 max-w-3xl mb-6">
-            TUEL AI&apos;s flagship deployment at Elon University, built to
-            deliver trustworthy, citation-backed learning support at scale.
-          </p>
 
           <div className="flex flex-wrap gap-4">
             <Button asChild size="lg">
@@ -160,6 +142,24 @@ export default function ElonAiProjectPage() {
             </Button>
           </div>
         </div>
+
+        <Card className="mb-5 md:mb-8 border-border-line bg-surf-1">
+          <CardContent className="p-4 md:p-8">
+            <div className="flex items-start gap-4">
+              <ShieldCheck aria-hidden="true" className="w-6 h-6 shrink-0 text-brand-primary mt-1" />
+              <div>
+                <h2 className="text-lg font-semibold text-text-1 mb-2">
+                  Elon University Intellectual Property
+                </h2>
+                <p className="text-sm text-text-2">
+                  This flagship deployment is delivered for Elon University and
+                  remains institutional/client IP. Source code is maintained in
+                  private repositories for authorized partners only.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {project.image && (
           <div className="mb-10">
