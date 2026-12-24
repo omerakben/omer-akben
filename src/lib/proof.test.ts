@@ -72,7 +72,7 @@ describe("public Elon proof lock", () => {
     expect(elonProofHighlights.map((chip) => chip.text)).toEqual([
       "250+ users",
       "80%+ voluntary adoption",
-      "90%+ exam average",
+      "90%+ exam average among engaged weekly users",
     ]);
   });
 
