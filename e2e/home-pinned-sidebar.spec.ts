@@ -91,12 +91,10 @@ for (const { width, pinned, compact } of [
         })
       )
     ).toBe(true);
+    expect(cta.bottom).toBeLessThanOrEqual(presets.top);
     if (compact) {
-      expect(cta.bottom).toBeLessThanOrEqual(presets.top);
       expect(range.right).toBeLessThanOrEqual(nav.left);
     } else {
-      expect(title.right).toBeLessThanOrEqual(presets.left);
-      expect(presets.top).toBeLessThan(cta.top);
       expect(nav.right).toBeLessThanOrEqual(range.left);
     }
 

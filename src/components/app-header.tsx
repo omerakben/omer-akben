@@ -144,6 +144,7 @@ export function AppHeader() {
                 variant="ghost"
                 size="sm"
                 aria-label="Open chat"
+                data-compact-chat-launcher
                 onClick={openSidebar}
                 className="h-11 w-11 p-0"
               >

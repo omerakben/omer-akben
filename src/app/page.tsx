@@ -2,6 +2,7 @@ import { CyberWaveDeck } from "@/components/cyber-wave-deck";
 import { ExpandableQuote } from "@/components/expandable-quote";
 import { HeroSectionStatic } from "@/components/hero-section-static";
 import { ProjectCard } from "@/components/project-card";
+import { StudioControls } from "@/components/studio-controls";
 import { TechMarqueeSection } from "@/components/tech-marquee";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -10,17 +11,16 @@ import { getFeaturedProjects } from "@/data/projects";
 import { testimonials } from "@/data/testimonials";
 import { createMetadata } from "@/lib/metadata";
 import { getPersonSchema, getWebSiteSchema } from "@/lib/structured-data";
-import { ArrowRight, Briefcase, Mail, Quote, UserCheck } from "lucide-react";
+import { ArrowRight, Mail, Quote, UserCheck } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = createMetadata({});
 
-const FEATURED_PROJECTS_FIRST_ROW_COUNT = 2;
-const FEATURED_PROJECTS_SECOND_ROW_COUNT = 3;
-const MAX_FEATURED_PROJECTS = 5;
+const MAX_FEATURED_PROJECTS = 3;
 
 export default async function HomePage() {
   const featuredProjects = getFeaturedProjects()
+    .filter((project) => project.slug !== "elon-ai")
     .sort((a, b) => {
       if (a.displayOrder !== undefined && b.displayOrder === undefined)
         return -1;
@@ -56,109 +56,35 @@ export default async function HomePage() {
       {/* Hero Bento Section */}
       <HeroSectionStatic />
 
-      {/* Fluid 3D Wave & Architecture Deck */}
-      <div className="cybersynth-grid px-4 pt-8 pb-4 @min-[40rem]/shell:px-6 @5xl/shell:px-8">
+      <section aria-labelledby="selected-work" className="border-t border-border-line bg-surf-0 px-4 py-12 @min-[40rem]/shell:px-6 @5xl/shell:px-8 @5xl/shell:py-16">
         <div className="mx-auto max-w-7xl">
-          <CyberWaveDeck />
-        </div>
-      </div>
-
-      {/* Technology Marquee */}
-      <TechMarqueeSection />
-
-      {/* Featured Projects Section */}
-      <section className="cybersynth-grid border-t-2 border-border-line px-4 py-16 @min-[40rem]/shell:px-6 @5xl/shell:px-8 @5xl/shell:py-20">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="mb-2 font-mono text-xs font-bold text-synth-red">
-                {"// 01_FEATURED_SYSTEMS"}
-              </div>
-              <h2 className="mb-2 text-3xl font-black tracking-tight text-text-1 @3xl/shell:text-4xl">
-                Featured Projects
+              <h2 id="selected-work" className="text-3xl font-black tracking-tight text-text-1 @3xl/shell:text-4xl">
+                Selected work
               </h2>
-              <p className="max-w-2xl text-base text-text-2 @min-[40rem]/shell:text-lg">
-                Production AI/ML systems, open-source motion libraries, and
-                full-stack architecture.
+              <p className="mt-2 text-base text-text-2">
+                What I built, who it serves, and how it works.
               </p>
             </div>
-            <Button
-              asChild
-              variant="outline"
-              className="hidden rounded-none border-2 border-border-line bg-surf-1 font-mono text-xs font-bold uppercase text-text-1 hover:border-brand-primary @3xl/shell:flex"
-            >
-              <Link href="/projects">
-                <Briefcase className="mr-2 h-4 w-4" />
-                View All Systems
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
+            <Link href="/projects" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-text-1 underline underline-offset-4">
+              All projects <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
           </div>
-
-          <div className="space-y-6">
-            {/* First Row - 2 Cards */}
-            <div className="grid grid-cols-1 gap-6 @3xl/shell:grid-cols-2">
-              {featuredProjects
-                .slice(0, FEATURED_PROJECTS_FIRST_ROW_COUNT)
-                .map((project, index) => (
-                  <ProjectCard
-                    key={project.id}
-                    title={project.shortTitle || project.title}
-                    description={project.description}
-                    image={project.image}
-                    technologies={project.technologies}
-                    demoUrl={project.demoUrl}
-                    githubUrl={project.githubUrl}
-                    slug={project.slug}
-                    status={project.status}
-                    index={index}
-                    priority={true}
-                  />
-                ))}
-            </div>
-
-            {/* Second Row - 3 Cards */}
-            {featuredProjects.length > FEATURED_PROJECTS_FIRST_ROW_COUNT && (
-              <div className="grid grid-cols-1 gap-6 @3xl/shell:grid-cols-2 @5xl/shell:grid-cols-3">
-                {featuredProjects
-                  .slice(
-                    FEATURED_PROJECTS_FIRST_ROW_COUNT,
-                    FEATURED_PROJECTS_FIRST_ROW_COUNT +
-                      FEATURED_PROJECTS_SECOND_ROW_COUNT
-                  )
-                  .map((project, index) => (
-                    <ProjectCard
-                      key={project.id}
-                      title={project.shortTitle || project.title}
-                      description={project.description}
-                      image={project.image}
-                      technologies={project.technologies}
-                      demoUrl={project.demoUrl}
-                      githubUrl={project.githubUrl}
-                      slug={project.slug}
-                      status={project.status}
-                      index={FEATURED_PROJECTS_FIRST_ROW_COUNT + index}
-                    />
-                  ))}
-              </div>
-            )}
-          </div>
-
-          <div className="mt-8 flex justify-center @3xl/shell:hidden">
-            <Button
-              asChild
-              variant="outline"
-              className="rounded-none border-2 border-border-line bg-surf-1 font-mono text-xs font-bold uppercase text-text-1"
-            >
-              <Link href="/projects">
-                <Briefcase className="mr-2 h-4 w-4" />
-                View All Projects
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
+          <div className="grid gap-5 @3xl/shell:grid-cols-2 @5xl/shell:grid-cols-3">
+            {featuredProjects.map((project) => <ProjectCard key={project.id} project={project} />)}
           </div>
         </div>
       </section>
+
+      <div className="cybersynth-grid px-4 py-8 @min-[40rem]/shell:px-6 @5xl/shell:px-8">
+        <div className="mx-auto max-w-7xl">
+          <CyberWaveDeck />
+          <div className="mt-6"><StudioControls /></div>
+        </div>
+      </div>
+
+      <TechMarqueeSection />
 
       {/* Testimonials Section */}
       <section className="border-y-2 border-border-line bg-surf-1 px-4 py-16 @min-[40rem]/shell:px-6 @5xl/shell:px-8 @5xl/shell:py-20">
