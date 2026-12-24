@@ -39,7 +39,7 @@ overrides:
   source-map-js: 1.2.2
   browserslist@4: 4.28.7
   image-size@2: 2.0.3
-  probe-image-size@7: 7.4.0
+  probe-image-size@7: 7.5.0
   '@modelcontextprotocol/sdk@1': 1.32.0
   vite@8: 8.4.0
   qs@<6.16.1: 6.16.1
@@ -4484,8 +4484,8 @@ packages:
     resolution: {integrity: sha512-DEvV2ZF2r2/63V+tK8hQvrR2ZGn10srHbXviTlcv7Kpzw8jWiNTqbVgjO3IY8RxrrOUF8VPMQQFysYYYv0YZxw==}
     engines: {node: '>=6'}
 
-  probe-image-size@7.4.0:
-    resolution: {integrity: sha512-cdEprVtZxV+awMde9X+4jILBFYh4CARxVrQaMl4wY4YcPWbul9jntXrIW95NInBDyJwcVUP3U0T6yukN8rMBaQ==}
+  probe-image-size@7.5.0:
+    resolution: {integrity: sha512-ietdx4XPgmnzHRZOq1/KtcnsBkL4bRsBe+Szj5Tuq1/KPqDG42OspG1IhJb7vz6Z9pSzhp0J6UPnw6hujJTWoQ==}
 
   prompts@2.4.2:
     resolution: {integrity: sha512-NxNv/kLguCA7p3jE8oL2aEBsrJWgAakBpgmgK6lpPWV+WuOmY6r2/zbAVnP+T8bQlA0nzHXSJSJW0Hq7ylaD2Q==}
@@ -6080,7 +6080,7 @@ snapshots:
       diff: 9.0.0
       json-schema: 0.4.0
       lru-cache: 11.5.3
-      probe-image-size: 7.4.0
+      probe-image-size: 7.5.0
       xxhash-wasm: 1.1.0
       zod: 4.6.7
     transitivePeerDependencies:
@@ -9762,11 +9762,10 @@ snapshots:
 
   prismjs@1.30.0: {}
 
-  probe-image-size@7.4.0:
+  probe-image-size@7.5.0:
     dependencies:
       lodash.merge: 4.6.2
       needle: 2.9.1
-      stream-parser: 0.3.1
     transitivePeerDependencies:
       - supports-color
 
