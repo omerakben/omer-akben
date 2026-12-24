@@ -3,8 +3,8 @@
 import { facts } from "@/data/facts";
 import {
   elonAcademicProof,
-  elonOperationalProof,
   formatElonAcademicProofLine,
+  formatElonExamAverage,
   qualityProof,
 } from "@/lib/proof";
 import {
@@ -57,8 +57,7 @@ const CHANNELS: readonly ChannelSpec[] = [
     tags: [
       elonAcademicProof.activeUsers + " users",
       elonAcademicProof.voluntaryAdoption + " voluntary adoption",
-      elonAcademicProof.averageExamScore + " exam average",
-      elonOperationalProof.totalTokens + " tokens",
+      formatElonExamAverage(),
     ],
     actionHref: "/projects/elon-ai",
     actionLabel: "OPEN ELON AI CASE STUDY",
@@ -542,7 +541,10 @@ export function CyberWaveDeck() {
             <p className="text-sm leading-relaxed text-text-2">
               {activeChannel.summary}
             </p>
-            <div className="flex flex-wrap items-center gap-1.5 pt-1 font-mono text-xs font-bold">
+            <div
+              data-testid="proof-deck-tags"
+              className="flex flex-wrap items-center gap-1.5 pt-1 font-mono text-xs font-bold"
+            >
               {activeChannel.tags.map((tag) => (
                 <span
                   key={tag}

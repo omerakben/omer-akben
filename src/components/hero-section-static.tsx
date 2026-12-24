@@ -5,11 +5,7 @@ import { Button } from "@/components/ui/button";
 import { facts } from "@/data/facts";
 import { useBrightness, type BrightnessMode } from "@/lib/brightness-context";
 import { useChatSidebar } from "@/lib/chat-sidebar-context";
-import {
-  elonOperationalProof,
-  elonProofHighlights,
-  qualityProof,
-} from "@/lib/proof";
+import { elonProofHighlights, qualityProof } from "@/lib/proof";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Download, Mail, UserCheck } from "lucide-react";
 import Link from "next/link";
@@ -89,7 +85,10 @@ export function HeroSectionStatic() {
 
             <div className="@container/actions space-y-4">
               {/* Proof Telemetry Strip */}
-              <div className="hero-slide-up-delay-2 grid grid-cols-2 gap-2 text-center font-mono text-xs font-bold *:flex *:items-center *:justify-center *:border-2 *:border-border-line *:px-1 *:py-2 *:uppercase @min-[40rem]/actions:*:px-3.5 @min-[40rem]/actions:flex @min-[40rem]/actions:gap-2.5">
+              <div
+                data-testid="hero-proof-highlights"
+                className="hero-slide-up-delay-2 grid grid-cols-2 gap-2 text-center font-mono text-xs font-bold *:flex *:items-center *:justify-center *:border-2 *:border-border-line *:px-1 *:py-2 *:uppercase @min-[40rem]/actions:*:px-3.5 @min-[40rem]/actions:flex @min-[40rem]/actions:gap-2.5"
+              >
                 {elonProofHighlights.map((chip, index) => (
                   <span
                     key={chip.text}
@@ -97,18 +96,12 @@ export function HeroSectionStatic() {
                     className={
                       index === 0
                         ? "bg-synth-volt text-synth-volt-fg underline underline-offset-4"
-                        : "bg-surf-0 text-text-1"
+                        : "bg-surf-0 text-text-1 last:col-span-2"
                     }
                   >
                     {chip.text}
                   </span>
                 ))}
-                <span
-                  title="Production token throughput on Elon AI"
-                  className="bg-surf-0 text-text-1"
-                >
-                  {elonOperationalProof.totalTokens} tokens
-                </span>
               </div>
 
               {/* Action Row */}
@@ -206,18 +199,6 @@ export function HeroSectionStatic() {
             </div>
 
             <div className="flex flex-col justify-between gap-2 border-2 border-border-line bg-surf-0 p-4 font-mono text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-text-2">SESSIONS</span>
-                <strong className="text-text-1">
-                  {elonOperationalProof.sessions}
-                </strong>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-text-2">ERROR_RATE</span>
-                <strong className="uppercase text-synth-emerald">
-                  {elonOperationalProof.errorRate}
-                </strong>
-              </div>
               <div className="flex items-center justify-between">
                 <span className="text-text-2">UNIT_TESTS</span>
                 <strong className="text-text-1">

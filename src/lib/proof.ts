@@ -22,6 +22,10 @@ export const elonOperationalProof = {
   errorRate: "about 2%",
 } as const;
 
+export function formatElonExamAverage(): string {
+  return `${elonAcademicProof.averageExamScore} exam average ${elonAcademicProof.examScoreQualifier}`;
+}
+
 export const elonProofHighlights = [
   {
     text: `${elonAcademicProof.activeUsers} users`,
@@ -32,8 +36,8 @@ export const elonProofHighlights = [
     title: "Students chose to use the tutor",
   },
   {
-    text: `${elonAcademicProof.averageExamScore} exam average`,
-    title: `${elonAcademicProof.examScoreQualifier}, ${elonAcademicProof.deploymentWindow}`,
+    text: formatElonExamAverage(),
+    title: elonAcademicProof.deploymentWindow,
   },
 ] as const;
 
@@ -41,7 +45,7 @@ export function formatElonAcademicProofLine(): string {
   return [
     `${elonAcademicProof.activeUsers} users`,
     `${elonAcademicProof.voluntaryAdoption} voluntary adoption`,
-    `${elonAcademicProof.averageExamScore} exam average ${elonAcademicProof.examScoreQualifier}`,
+    formatElonExamAverage(),
   ].join(", ");
 }
 
