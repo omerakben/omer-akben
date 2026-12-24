@@ -684,9 +684,11 @@ export function ChatSidebar() {
               // The floating launcher remounts with a new DOM node on close.
               queueMicrotask(() => {
                 if (document.activeElement === document.body) {
-                  document
-                    .querySelector<HTMLElement>("[data-chat-launcher]")
-                    ?.focus({ preventScroll: true });
+                  const floating = document.querySelector<HTMLElement>("[data-chat-launcher]");
+                  const launcher = floating?.getClientRects().length
+                    ? floating
+                    : document.querySelector<HTMLElement>("[data-compact-chat-launcher]");
+                  launcher?.focus({ preventScroll: true });
                 }
               });
             }}
