@@ -1,18 +1,8 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { getProjectBySlug } from "@/data/projects";
 import { createMetadata } from "@/lib/metadata";
-import { elonAcademicProof } from "@/lib/proof";
-import {
-  ArrowLeft,
-  BookOpen,
-  ExternalLink,
-  Gauge,
-  Layers,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,65 +10,11 @@ import { notFound } from "next/navigation";
 export const metadata = createMetadata({
   title: "Elon AI — TUEL AI Platform",
   description:
-    "Flagship TUEL AI deployment at Elon University: multi-tenant RAG, agentic workflows, and measurable learning impact.",
+    "See how Elon University's course tutor cites lecture material, explore the tradeoff in hybrid search and run a synthetic citation check.",
   path: "/projects/elon-ai",
 });
 
-const metrics = [
-  {
-    value: elonAcademicProof.activeUsers,
-    label: "Users",
-    detail: `${elonAcademicProof.deploymentWindow} Elon deployment cohort`,
-  },
-  {
-    value: elonAcademicProof.voluntaryAdoption,
-    label: "Voluntary Adoption",
-    detail: "Students chose to use the tutor",
-  },
-  {
-    value: elonAcademicProof.averageExamScore,
-    label: "Exam Average",
-    detail: elonAcademicProof.examScoreQualifier,
-  },
-  {
-    value: "16+",
-    label: "Learning Tools",
-    detail: "Flashcards, quizzes, concept maps",
-  },
-  {
-    value: "35+",
-    label: "Audit Actions",
-    detail: "FERPA-grade governance",
-  },
-  {
-    value: "P95 < 2s",
-    label: "Retrieval Latency",
-    detail: "Hybrid RAG pipeline",
-  },
-];
-
-const capabilityHighlights = [
-  "7-layer prompt system with source citations and guardrails",
-  "Multi-tenant isolation with Microsoft Entra ID RBAC",
-  "Hybrid search (pgvector + keyword) with semantic caching",
-  "Agentic workflows for student services and learning support",
-  "Faculty controls for AI behavior and content boundaries",
-  "Evaluation harness with RAGAS + LangSmith tracing",
-];
-
-const architectureHighlights = [
-  "Frontend: Next.js 15 + React 19 with Vercel AI SDK streaming",
-  "Backend: FastAPI services with OpenAI, Claude, Grok, and Gemini routing",
-  "Data: pgvector + Upstash Vector, Neon Postgres, Drizzle ORM",
-  "Security: Entra ID SSO, row-level isolation, 35+ audit actions",
-  "Ops: GitHub Actions CI, Playwright E2E + API test coverage",
-];
-
-const outcomes = [
-  "60% reduction in support response time through RAG + routing",
-  "25% improvement in retrieval precision with hybrid search tuning",
-  "Production reliability validated by pilot faculty usage",
-];
+const evalFile = "elon-citations.mjs";
 
 export default function ElonAiProjectPage() {
   const project = getProjectBySlug("elon-ai");
@@ -88,246 +24,174 @@ export default function ElonAiProjectPage() {
   }
 
   return (
-    <article className="min-h-screen bg-surf-0 py-6 md:py-20">
-      <div className="max-w-6xl mx-auto px-4 md:px-8">
-        <Link
-          href="/projects"
-          className="inline-flex items-center gap-2 text-text-2 hover:text-text-1 min-h-11 mb-2 md:mb-8 transition-colors"
-        >
-          <ArrowLeft aria-hidden="true" className="w-4 h-4" />
-          Back to Projects
-        </Link>
+    <article className="mx-auto max-w-6xl bg-surf-0 px-4 pt-2 pb-16 text-text-1 @min-[40rem]/shell:px-8 @min-[40rem]/shell:pt-5">
+      <Link
+        href="/projects"
+        className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm text-text-2 hover:text-text-1"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Back to Projects
+      </Link>
 
-        <div className="mb-5 md:mb-10">
-          <h1 className="text-4xl md:text-5xl font-bold text-text-1 mb-4">
-            {project.title}
+      <div className="grid gap-4 @min-[52rem]/shell:grid-cols-[2fr_3fr] @min-[52rem]/shell:gap-x-8">
+        <header>
+          <h1 className="text-4xl font-bold tracking-tight @min-[40rem]/shell:text-5xl">
+            {project.shortTitle ?? project.title}
           </h1>
-          <p className="text-xl text-text-2 max-w-3xl mb-6">
-            TUEL AI&apos;s flagship deployment at Elon University, built to
-            deliver trustworthy, citation-backed learning support at scale.
+          <p className="mt-2 max-w-prose text-text-2 @min-[40rem]/shell:text-lg">
+            At Elon University, students can trace the TUEL AI tutor’s
+            answers back to their lecture slides.
           </p>
-
-          <div className="flex flex-wrap items-center gap-3 mb-5">
-            <Badge variant="outline" className="text-sm">
-              AI Platform
-            </Badge>
-            <Badge variant="outline" className="text-sm">
-              EdTech
-            </Badge>
-            <Badge variant="outline" className="text-sm">
-              Production
-            </Badge>
-          </div>
-
-          <div className="flex flex-wrap gap-4">
-            <Button asChild size="lg">
-              <a
-                href={project.demoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ExternalLink aria-hidden="true" className="w-4 h-4" />
-                Live Deployment
-              </a>
-            </Button>
-            <Button asChild variant="outline" size="lg">
-              <a
-                href="https://tuel.ai/#demo"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Sparkles aria-hidden="true" className="w-4 h-4" />
-                Try TUEL AI Demo
-              </a>
-            </Button>
-          </div>
-        </div>
-
-        <Card className="mb-5 md:mb-8 border-border-line bg-surf-1">
-          <CardContent className="p-4 md:p-8">
-            <div className="flex items-start gap-4">
-              <ShieldCheck aria-hidden="true" className="w-6 h-6 shrink-0 text-brand-primary mt-1" />
-              <div>
-                <h2 className="text-lg font-semibold text-text-1 mb-2">
-                  Elon University Intellectual Property
-                </h2>
-                <p className="text-sm text-text-2">
-                  This flagship deployment is delivered for Elon University and
-                  remains institutional/client IP. Source code is maintained in
-                  private repositories for authorized partners only.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        </header>
 
         {project.image && (
-          <div className="mb-10">
-            <Image
-              src={project.image}
-              alt={`${project.title} screenshot`}
-              width={1200}
-              height={675}
-              className="rounded-2xl border border-border-line"
-              priority
-            />
-          </div>
+          <figure className="min-w-0 @min-[52rem]/shell:col-start-2 @min-[52rem]/shell:row-span-3 @min-[52rem]/shell:row-start-1">
+            <a href={project.image} className="block">
+              <Image
+                src={project.image}
+                alt="Open the full-size Elon AI preview showing the ECON 201 tutor explaining supply curves"
+                width={1968}
+                height={1081}
+                sizes="(min-width: 1152px) 634px, (min-width: 832px) 60vw, 96vw"
+                preload
+                className="block h-auto w-full rounded-xl border border-border-line"
+              />
+            </a>
+            <figcaption className="mt-2 text-sm text-text-2">
+              The public preview shows the source below the answer on supply
+              curves. It cites the Week 3 lecture slides, page 12.
+            </figcaption>
+          </figure>
         )}
 
-        <Card className="mb-10 border-border-line">
-          <CardHeader>
-            <CardTitle className="text-2xl flex items-center gap-2">
-              <Gauge className="w-5 h-5 text-brand-primary" />
-              Production Impact
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {metrics.map((metric) => (
-                <div
-                  key={metric.label}
-                  className="rounded-xl border border-border-line bg-surf-1 p-4"
-                >
-                  <div className="text-3xl font-bold text-text-1 mb-1">
-                    {metric.value}
-                  </div>
-                  <div className="text-sm font-medium text-text-1">
-                    {metric.label}
-                  </div>
-                  <div className="text-xs text-text-3 mt-1">
-                    {metric.detail}
-                  </div>
-                </div>
-              ))}
+        <Card className="@min-[52rem]/shell:col-start-1">
+          <CardContent className="flex items-start gap-3 p-4">
+            <ShieldCheck
+              aria-hidden="true"
+              className="mt-0.5 h-6 w-6 shrink-0 text-brand-primary"
+            />
+            <div>
+              <h2 className="font-semibold">
+                Elon University Intellectual Property
+              </h2>
+              <p className="mt-1 text-sm text-text-2">
+                This flagship deployment is delivered for Elon University and
+                remains institutional/client IP. Source code is maintained in
+                private repositories for authorized partners only.
+              </p>
             </div>
-            <p className="mt-4 text-sm text-text-3">
-              Full matrix:{" "}
-              <a
-                href="https://elon-ai.app/features-matrix"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline hover:text-text-1"
-              >
-                100+ features across 13 categories
-              </a>
-              .
-            </p>
           </CardContent>
         </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
-          <Card className="border-border-line">
-            <CardHeader>
-              <CardTitle className="text-2xl flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-brand-primary" />
-                Capability Highlights
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-2 text-text-2">
-                {capabilityHighlights.map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <span className="mt-2 h-1.5 w-1.5 rounded-full bg-brand-primary" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border-line">
-            <CardHeader>
-              <CardTitle className="text-2xl flex items-center gap-2">
-                <Layers className="w-5 h-5 text-brand-primary" />
-                Architecture Stack
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-2 text-text-2">
-                {architectureHighlights.map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <span className="mt-2 h-1.5 w-1.5 rounded-full bg-brand-primary" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+        <div className="flex flex-wrap items-start gap-3">
+          <Button asChild className="min-h-11">
+            <a href={project.demoUrl} target="_blank" rel="noopener noreferrer">
+              Visit Elon AI <ExternalLink aria-hidden="true" className="size-4" />
+            </a>
+          </Button>
+          <Button asChild variant="outline" className="min-h-11">
+            <a
+              href="https://tuel.ai/#demo"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              TUEL AI demo <ExternalLink aria-hidden="true" className="size-4" />
+            </a>
+          </Button>
         </div>
+      </div>
 
-        <Card className="mb-10 border-border-line">
-          <CardHeader>
-            <CardTitle className="text-2xl flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-brand-primary" />
-              Outcomes & Reliability
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-2 text-text-2">
-              {outcomes.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <span className="mt-2 h-1.5 w-1.5 rounded-full bg-brand-primary" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <Card className="mb-10 border-border-line">
-          <CardHeader>
-            <CardTitle className="text-2xl">Related Elon Projects</CardTitle>
-          </CardHeader>
-          <CardContent className="text-text-2 space-y-2">
+      <div className="mx-auto mt-10 max-w-3xl space-y-8 border-t border-border-line pt-8">
+        <section className="space-y-3 leading-relaxed text-text-2">
+          <h2 className="text-2xl font-bold tracking-tight text-text-1">
+            Why combine vector and keyword search?
+          </h2>
+          <p>
+            “Why do sellers offer more when the price goes up?” A student can
+            ask that question without knowing the term “supply curve.” Vector
+            search can still find the relevant slide. For an exact label like
+            “Lab 2,” keyword search has an advantage.
+          </p>
+          <p>
+            I implemented hybrid search for TUEL AI with pgvector and keyword
+            search. The tradeoff is that the system has to merge and rank two
+            sets of results. A syllabus from a different section can match
+            “Lab 2” word for word. Even if the deadline happens to agree, that
+            syllabus can’t establish when this student’s work is due.
+          </p>
+          <details className="text-sm">
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-text-1">
+              Project timeline and related work
+            </summary>
             <p>
-              Explore the broader Elon University AI initiative built alongside
-              this flagship deployment.
+              {project.startDate} – {project.endDate} ·{" "}
+              <a className="underline" href="https://elon-ai.app/features-matrix">
+                Elon AI feature matrix
+              </a>
             </p>
-            <div className="flex flex-wrap gap-3 text-sm">
-              <Link
-                href="/projects/elon-ai-agent"
-                className="underline hover:text-text-1"
-              >
-                Elon AI Agent
-              </Link>
-              <Link
-                href="/projects/elon-ai-toolbox"
-                className="underline hover:text-text-1"
-              >
-                Elon AI Toolbox
-              </Link>
-              <Link
-                href="/projects/elongpt"
-                className="underline hover:text-text-1"
-              >
-                ElonGPT
-              </Link>
-              <Link
-                href="/projects/lsb-ai-studio"
-                className="underline hover:text-text-1"
-              >
-                LSB Applied AI Studio
-              </Link>
+            <div className="flex flex-wrap gap-x-4">
+              {["elon-ai-agent", "elon-ai-toolbox", "elongpt", "lsb-ai-studio"].map(
+                (slug) => {
+                  const related = getProjectBySlug(slug);
+                  return related && (
+                    <Link
+                      key={slug}
+                      className="inline-flex min-h-11 items-center underline"
+                      href={`/projects/${slug}`}
+                    >
+                      {related.shortTitle ?? related.title}
+                    </Link>
+                  );
+                }
+              )}
             </div>
-          </CardContent>
-        </Card>
+          </details>
+        </section>
 
-        <Card className="border-border-line">
-          <CardHeader>
-            <CardTitle className="text-2xl">Timeline</CardTitle>
-          </CardHeader>
-          <CardContent className="text-text-2">
-            {project.startDate && (
-              <div>
-                <span className="font-medium">Started:</span>{" "}
-                {project.startDate}
-              </div>
-            )}
-            {project.endDate && (
-              <div>
-                <span className="font-medium">Status:</span> {project.endDate}
-              </div>
-            )}
+        <Card>
+          <CardContent className="space-y-4 p-4 text-text-2 @min-[40rem]/shell:p-6">
+            <h2 className="text-2xl font-bold tracking-tight text-text-1">
+              Run the synthetic citation check
+            </h2>
+            <p>
+              The answer stays the same across all 14 cases. Only the citations
+              change.
+            </p>
+            <blockquote className="border-l-4 border-brand-primary pl-4 text-lg font-semibold text-text-1">
+              “Lab 2 is due Friday at 5 pm.”
+            </blockquote>
+            <p>
+              For DEMO 101, section A, edition 2, either the syllabus or the
+              calendar supports the answer. Two sources can also work together
+              if one gives the day and the other gives the time.
+            </p>
+            <p>
+              Section B’s syllabus and an older edition both give the same
+              deadline. Neither is applicable. A citation that only gives the day
+              is incomplete; a missing passage cannot be verified.
+            </p>
+            <p className="text-sm">
+              This deterministic test compares hand-labeled fictional records.
+              The rules are illustrative, not code from the deployed tutor.
+              It runs offline without a model or university data and measures
+              neither tutor accuracy nor student outcomes.
+            </p>
+            <Button asChild variant="outline" className="min-h-11 text-text-1">
+              <a href={`/${evalFile}`} download={evalFile}>
+                <Download aria-hidden="true" className="size-4" />
+                Download citation test
+              </a>
+            </Button>
+            <p>
+              Run this in the download folder with Node.js. No packages are
+              required.
+            </p>
+            <code className="block bg-surf-0 p-3 font-mono text-sm text-text-1 [overflow-wrap:anywhere]">
+              node --test {evalFile}
+            </code>
+            <p className="text-sm">
+              Expect 14 passing tests. A pass means the check returned the
+              expected verdict, including when it rejected a citation.
+            </p>
           </CardContent>
         </Card>
       </div>
