@@ -101,23 +101,28 @@ for (const width of [390, 768]) {
 }
 
 for (const width of [390, 768, 1024]) {
-  test(`Home shows all four architecture tabs and keeps arrow-key selection at ${width}px`, async ({ page }) => {
+  test(`the homepage logo rows keep the skills link reachable without overflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await visitHydrated(page, "/");
-    const tabs = page.getByRole("tablist", { name: "Architecture and Proof Channels" }).getByRole("tab");
-    await expect(tabs).toHaveCount(4);
-    const positions = await Promise.all((await tabs.all()).map((tab) => tab.boundingBox()));
-    const rows = new Set(positions.map((box) => box?.y));
-    expect(rows.size).toBe(2);
-    for (const box of positions) {
-      expect(box).not.toBeNull();
-      expect(box!.x).toBeGreaterThanOrEqual(0);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-      expect(box!.height).toBeGreaterThanOrEqual(44);
-    }
-    await tabs.first().press("ArrowRight");
-    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
-    await expect(tabs.nth(1)).toBeFocused();
+    const stack = page.getByRole("region", { name: "Technologies I work with" });
+    await expect(stack).toBeVisible();
+    await expect(stack.locator("[data-tech-track]")).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const skills = stack.getByRole("link", { name: "Explore my skills" });
+    await skills.focus();
+    await expect(skills).toBeFocused();
+    const box = await skills.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await skills.press("Enter");
+    await expect(page).toHaveURL(/\/skills$/);
+    const search = page.getByPlaceholder("Search skills...", { exact: true });
+    await search.fill("no-skill-matches-this-test");
+    await expect(page.getByText("No skills found")).toBeVisible();
+    await page.getByRole("button", { name: "Clear All Filters" }).click();
+    await expect(page.getByText("No skills found")).toHaveCount(0);
   });
 }
 

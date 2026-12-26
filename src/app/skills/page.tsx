@@ -5,8 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { skillsData } from "@/data/skills";
-import { SkillIcon } from "@/lib/skill-icons";
-import { motion } from "framer-motion";
 import { Search, Zap, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -66,7 +64,7 @@ export default function SkillsPage() {
         <PageHeader
           icon={Zap}
           title="Skills & Expertise"
-          description="A comprehensive overview of my technical skills, tools, and technologies I work with."
+          description="Tools I use and where I’ve applied them."
         />
 
         {/* Search and Filter Section */}
@@ -171,13 +169,8 @@ export default function SkillsPage() {
           </Card>
         ) : (
           <div className="space-y-8">
-            {filteredSkillsData.map((skillCategory, categoryIndex) => (
-              <motion.div
-                key={skillCategory.category}
-                initial={{ y: 20 }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.5, delay: categoryIndex * 0.1 }}
-              >
+            {filteredSkillsData.map((skillCategory) => (
+              <div key={skillCategory.category}>
                 <Card className="border-border-line hover:border-brand-primary/60 transition-all">
                   <CardHeader className="border-b border-border-line bg-surf-1/50">
                     <CardTitle className="text-2xl flex items-center gap-3">
@@ -197,17 +190,9 @@ export default function SkillsPage() {
                         >
                           {/* Skill Header */}
                           <div className="flex items-start justify-between mb-2">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 shrink-0 rounded-lg bg-brand-primary/10 flex items-center justify-center group-hover:from-brand-primary/20 group-hover:to-accent-primary/20 transition-all border border-border-line group-hover:border-brand-primary/30">
-                                <SkillIcon
-                                  skillName={skill.name}
-                                  className="w-5 h-5 text-brand-primary group-hover:scale-110 transition-transform"
-                                />
-                              </div>
-                              <span className="text-text-1 font-semibold">
-                                {skill.name}
-                              </span>
-                            </div>
+                            <span className="min-w-0 break-words text-text-1 font-semibold">
+                              {skill.name}
+                            </span>
                             {skill.experience && (
                               <Badge className="bg-brand-primary/10 text-brand-primary border-brand-primary/20 text-xs font-semibold shrink-0">
                                 {skill.experience}
@@ -248,7 +233,7 @@ export default function SkillsPage() {
                     </div>
                   </CardContent>
                 </Card>
-              </motion.div>
+              </div>
             ))}
           </div>
         )}

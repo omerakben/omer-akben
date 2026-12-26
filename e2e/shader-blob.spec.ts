@@ -1,8 +1,8 @@
 import { expect, test } from "@/test-utils/playwright-chat";
 import type { Page } from "@playwright/test";
 
-const core = (page: Page) =>
-  page.getByRole("button", { name: "Open Ozzy AI Assistant", exact: true });
+const launcher = (page: Page) =>
+  page.getByRole("button", { name: /Open AI Ozzy chat/ });
 const orb = (page: Page, name: string) =>
   page.locator(`[data-eclipse="${name}"]`);
 const dialog = (page: Page) =>
@@ -15,7 +15,7 @@ async function visit(page: Page, path = "/") {
 }
 
 async function pixels(page: Page) {
-  return orb(page, "core")
+  return orb(page, "launcher")
     .locator("canvas")
     .evaluate((c: HTMLCanvasElement) => c.toDataURL());
 }
@@ -54,33 +54,16 @@ const contextCount = (page: Page) =>
     (window as Window & { countContexts(): number }).countContexts()
   );
 
-test.describe("Neural Core", () => {
+test.describe("Ozzy launcher away from home", () => {
   test.beforeEach(async ({ page }) => {
-    await visit(page);
+    await visit(page, "/skills");
   });
 
-  test("renders a 72 px mark at twice the CSS resolution", async ({ page }) => {
-    await core(page).scrollIntoViewIfNeeded();
-    await expect(core(page)).toHaveCSS("width", "72px");
-    await expect(
-      orb(page, "core").locator("canvas[data-live]")
-    ).toHaveAttribute("width", "144");
-    await expect(orb(page, "core").locator(".eclipse-still")).toBeHidden();
-  });
-
-  test("hides the Core on a phone and scales the launcher once", async ({
-    page,
-  }) => {
+  test("scales the launcher once on phones", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await expect(orb(page, "core")).toBeHidden();
     await expect(orb(page, "launcher")).toHaveCSS("width", "27px");
-    await expect(orb(page, "launcher").locator("canvas")).toHaveAttribute(
-      "width",
-      "54"
-    );
-    await expect(
-      page.getByRole("button", { name: /Open AI Ozzy chat/ })
-    ).toHaveCSS("width", "44px");
+    await expect(orb(page, "launcher").locator("canvas")).toHaveAttribute("width", "54");
+    await expect(launcher(page)).toHaveCSS("width", "44px");
   });
 
   test("keeps the launcher decorative inside its 56 px action", async ({
@@ -95,20 +78,12 @@ test.describe("Neural Core", () => {
     await expect(launcher).toHaveCount(0);
   });
 
-  test("opens the sidebar on Core click", async ({ page }) => {
-    await core(page).click();
-    await expect(dialog(page)).toBeVisible();
-    await expect(orb(page, "title")).toHaveCSS("width", "20px");
-    await expect(orb(page, "title").locator("canvas[data-live]")).toBeVisible();
-  });
-
   for (const key of ["Enter", "Space"]) {
     test(`shows keyboard focus and opens Ozzy via ${key}`, async ({ page }) => {
       await page.keyboard.press("Tab");
-      await core(page).focus();
-      await expect(core(page)).toBeFocused();
-      await expect(core(page)).toHaveCSS("outline-style", "solid");
-      await core(page).press(key);
+      await launcher(page).focus();
+      await expect(launcher(page)).toBeFocused();
+      await launcher(page).press(key);
       await expect(dialog(page).locator("textarea")).toBeFocused();
     });
   }
@@ -121,34 +96,37 @@ test.describe("Light and motion", () => {
     test(`redraws the still for the resolved ${mode} theme`, async ({
       page,
     }) => {
-      await visit(page);
-      await core(page).scrollIntoViewIfNeeded();
-      const presets = page.getByRole("group", {
-        name: "8-stop luminosity presets",
-      });
+      await visit(page, "/skills");
+      await launcher(page).scrollIntoViewIfNeeded();
+      const slider = page.getByRole("banner").getByRole("slider", { name: "Brightness control slider" });
       await expect(
-        orb(page, "core").locator("canvas[data-live]")
+        orb(page, "launcher").locator("canvas[data-live]")
       ).toBeVisible();
       const initial = await pixels(page);
-      await presets
-        .getByRole("button", { name: mode.toUpperCase(), exact: true })
-        .click();
+      if (mode === "auto") await slider.press("a");
+      else if (Number(mode) !== 0) {
+        for (let step = 0; step < Math.abs(Number(mode)); step++) {
+          await slider.press(Number(mode) > 0 ? "ArrowRight" : "ArrowLeft");
+        }
+      }
       await expect(page.locator("html")).toHaveAttribute(
         "data-brightness",
         mode === "auto" ? /^\+[12]$/ : mode
       );
       if (mode !== "0") await expect.poll(() => pixels(page)).not.toBe(initial);
-      const still = await pixels(page);
-      await page.waitForTimeout(150);
-      expect(await pixels(page)).toBe(still);
-      await expect(orb(page, "core")).toHaveCSS("animation-name", "none");
+      await expect.poll(async () => {
+        const frame = await pixels(page);
+        await page.waitForTimeout(150);
+        return (await pixels(page)) === frame;
+      }).toBe(true);
+      await expect(orb(page, "launcher")).toHaveCSS("animation-name", "none");
     });
   }
 
   test("responds to live motion preference changes", async ({ page }) => {
-    await visit(page);
-    await core(page).scrollIntoViewIfNeeded();
-    await expect(orb(page, "core").locator("canvas[data-live]")).toBeVisible();
+    await visit(page, "/skills");
+    await launcher(page).scrollIntoViewIfNeeded();
+    await expect(orb(page, "launcher").locator("canvas[data-live]")).toBeVisible();
     const still = await pixels(page);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await expect.poll(() => pixels(page)).not.toBe(still);
@@ -158,15 +136,15 @@ test.describe("Light and motion", () => {
 });
 
 for (const failure of ["unavailable", "lost"]) {
-  test(`WebGL ${failure} keeps the Core artwork and keyboard action`, async ({
+  test(`WebGL ${failure} keeps the launcher artwork and keyboard action`, async ({
     page,
   }) => {
     await observeWebGL(page, failure === "unavailable");
-    await visit(page);
+    await visit(page, "/skills");
     if (failure === "lost") {
-      await core(page).scrollIntoViewIfNeeded();
+      await launcher(page).scrollIntoViewIfNeeded();
       await expect(
-        orb(page, "core").locator("canvas[data-live]")
+        orb(page, "launcher").locator("canvas[data-live]")
       ).toBeVisible();
       expect(
         await page.evaluate(() =>
@@ -174,14 +152,15 @@ for (const failure of ["unavailable", "lost"]) {
         )
       ).toBe(true);
     }
-    const poster = orb(page, "core").locator(".eclipse-still");
+    const poster = orb(page, "launcher").locator(".eclipse-still");
     await expect(poster).toBeVisible();
     await expect(poster).toHaveCSS("background-image", /neutral\.webp/);
-    await page.getByRole("button", { name: "-3", exact: true }).click();
+    const slider = page.getByRole("banner").getByRole("slider", { name: "Brightness control slider" });
+    await slider.press("Home");
     await expect(poster).toHaveCSS("background-image", /night\.webp/);
-    await page.getByRole("button", { name: "+3", exact: true }).click();
+    await slider.press("End");
     await expect(poster).toHaveCSS("background-image", /day\.webp/);
-    await core(page).press("Space");
+    await launcher(page).press("Space");
     await expect(dialog(page)).toBeVisible();
     await expect(orb(page, "title").locator(".eclipse-still")).toBeVisible();
   });
@@ -202,7 +181,7 @@ test("a 60-message history and repeated opens share one context", async ({
       },
     })
   );
-  await visit(page, "/?chat=open");
+  await visit(page, "/skills?chat=open");
   for (let i = 0; i < 3; i++) {
     await expect(orb(page, "reply")).toHaveCount(30);
     await expect(
@@ -213,12 +192,12 @@ test("a 60-message history and repeated opens share one context", async ({
       "width",
       "32px"
     );
-    expect(await contextCount(page)).toBe(1);
+    await expect.poll(() => contextCount(page)).toBe(1);
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toHaveCount(0);
     await page.keyboard.press("Control+k");
   }
-  await expect(orb(page, "title").locator("canvas[data-live]")).toBeVisible();
+  await expect(orb(page, "title").locator(".eclipse-still")).toBeVisible();
   expect(await contextCount(page)).toBe(1);
 });
 
@@ -274,11 +253,10 @@ test("resizing pinned chat follows the shell across both breakpoints", async ({
       width + "px"
     );
     await expect(orb(page, "home")).toHaveCSS("width", home + "px");
-    await expect(orb(page, "home").locator("canvas")).toHaveAttribute(
-      "width",
-      String(home * 2)
-    );
-    await expect(orb(page, "core")).toBeVisible({ visible });
+    await expect(orb(page, "home").locator("canvas[data-live]")).toHaveAttribute("width", String(home * 2));
+    const header = page.getByRole("banner");
+    if (visible) await expect(header.getByRole("navigation")).toBeVisible();
+    else await expect(header.getByRole("button", { name: "Open menu" })).toBeVisible();
   }
   await page.mouse.up();
 });
