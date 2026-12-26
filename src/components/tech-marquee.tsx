@@ -1,5 +1,6 @@
 import { CustomTechIcons } from "@/components/custom-tech-icons";
 import styles from "@/components/tech-marquee.module.css";
+import { TechMarqueeGlide } from "@/components/tech-marquee-glide";
 import {
   technologiesRow1,
   technologiesRow2,
@@ -62,23 +63,17 @@ function TechRow({ technologies, direction }: { technologies: Technology[]; dire
 export function TechMarqueeSection() {
   return (
     <section aria-labelledby="portfolio-stack" className="border-t border-border-line bg-surf-0 px-4 py-8 @min-[40rem]/shell:px-6 @5xl/shell:px-8">
-      <div className={`${styles.section} mx-auto max-w-7xl`}>
+      <div className="mx-auto max-w-7xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-5">
           <h2 id="portfolio-stack" className="text-xl font-bold text-text-1">Technologies I work with</h2>
-          <div className="flex flex-wrap items-center gap-x-5">
-            <label className={`${styles.pause} inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-text-2`}>
-              <input type="checkbox" className="size-4 accent-brand-primary" />
-              Pause logo animation
-            </label>
-            <Link href="/skills" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-text-1 underline underline-offset-4">
-              Explore my skills <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          </div>
+          <Link href="/skills" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-text-1 underline underline-offset-4">
+            Explore my skills <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
         </div>
-        <div className="space-y-4">
+        <TechMarqueeGlide>
           <TechRow technologies={technologiesRow1} direction="left" />
           <TechRow technologies={technologiesRow2} direction="right" />
-        </div>
+        </TechMarqueeGlide>
       </div>
     </section>
   );
