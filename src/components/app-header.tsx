@@ -40,6 +40,10 @@ const routes = [
 export function AppHeader() {
   const pathname = usePathname();
   const isHome = pathname === "/";
+  const orbClass = cn(
+    "flex shrink-0 items-center justify-center transition-opacity hover:opacity-90 @max-[40rem]/shell:mr-1 @max-[40rem]/shell:size-12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary",
+    LOGO_SIZE.className
+  );
   const [open, setOpen] = useState(false);
   const { isOpen, isPinned, openSidebar } = useChatSidebar();
   const chatOverlay = isOpen && !isPinned;
@@ -71,17 +75,20 @@ export function AppHeader() {
         )}
       >
         <div className="flex h-[4.5rem] items-center gap-1.5 @min-[375px]/shell:gap-2 @min-[40rem]/shell:gap-3">
-          {/* Logo */}
-          <Link
-            href="/"
-            className={cn(
-              "flex shrink-0 items-center justify-center transition-opacity hover:opacity-90 @max-[40rem]/shell:mr-1 @max-[40rem]/shell:size-12",
-              LOGO_SIZE.className
-            )}
-            aria-label="Home"
-          >
-            <AnimatedBlobContainer placement="home" still={isHome} />
-          </Link>
+          {isHome ? (
+            <button
+              type="button"
+              className={cn(orbClass, "cursor-pointer")}
+              aria-label="Open AI Ozzy from the logo"
+              onClick={openSidebar}
+            >
+              <AnimatedBlobContainer placement="home" />
+            </button>
+          ) : (
+            <Link href="/" className={orbClass} aria-label="Home">
+              <AnimatedBlobContainer placement="home" />
+            </Link>
+          )}
 
           <span className="hidden @7xl/shell:inline-block bg-synth-volt px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-synth-volt-fg">
             OMER.AKBEN

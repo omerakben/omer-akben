@@ -14,10 +14,7 @@ import { test, expect } from "@/test-utils/playwright-chat";
 import type { Page } from "@playwright/test";
 
 function navbarBlobLocator(page: Page) {
-  return page
-    .locator('header a[href="/"]')
-    .first()
-    .locator('> [data-eclipse="home"]');
+  return page.locator('header [data-eclipse="home"]');
 }
 
 test.describe('Navbar Shader Blob', () => {
@@ -60,9 +57,8 @@ test.describe('Navbar Shader Blob', () => {
     expect(page.url()).toMatch(/\/$/);
   });
 
-  test('home shows the still brand mark next to a separate chat action', async ({ page }) => {
-    await expect(navbarBlobLocator(page).locator(".eclipse-still")).toBeVisible();
-    await expect(navbarBlobLocator(page).locator("canvas")).toHaveCount(0);
+  test('home shows the animated brand mark next to a labeled chat action', async ({ page }) => {
+    await expect(navbarBlobLocator(page).locator("canvas[data-live]")).toBeVisible();
     await expect(page.getByRole("button", { name: "Ask AI Ozzy", exact: true })).toBeVisible();
   });
 

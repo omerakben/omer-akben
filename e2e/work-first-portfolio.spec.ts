@@ -101,12 +101,13 @@ for (const width of [390, 768]) {
 }
 
 for (const width of [390, 768, 1024]) {
-  test(`the quiet home presents skills without motion or overflow at ${width}px`, async ({ page }) => {
+  test(`the homepage logo rows keep the skills link reachable without overflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await visitHydrated(page, "/");
     const stack = page.getByRole("region", { name: "Technologies I work with" });
     await expect(stack).toBeVisible();
-    await expect(stack.locator("canvas")).toHaveCount(0);
+    await expect(stack.locator("[data-tech-track]")).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const skills = stack.getByRole("link", { name: "Explore my skills" });
     await skills.focus();
     await expect(skills).toBeFocused();

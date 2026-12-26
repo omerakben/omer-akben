@@ -1,7 +1,7 @@
 import { expect, test, visitHydrated } from "@/test-utils/playwright-chat";
 
 for (const width of [390, 1440]) {
-  test(`home keeps one quiet chat entry at ${width}px`, async ({ page }) => {
+  test(`home keeps chat in the header at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await visitHydrated(page);
     const main = page.getByRole("main");
@@ -9,7 +9,7 @@ for (const width of [390, 1440]) {
     await expect(main.getByText("FLUID WAVE ENGINE", { exact: true })).toHaveCount(0);
     await expect(main.getByRole("group", { name: "8-stop luminosity presets" })).toHaveCount(0);
     await expect(page.locator("[data-chat-launcher]")).toHaveCount(0);
-    await expect(page.locator('header [data-eclipse="home"] canvas')).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Open AI Ozzy from the logo", exact: true })).toBeVisible();
     const header = page.getByRole("banner");
     await expect(header.getByRole("slider", { name: "Brightness control slider" })).toBeVisible();
     const ask = page.getByRole("button", { name: "Ask AI Ozzy", exact: true });

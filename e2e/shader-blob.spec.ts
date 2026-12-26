@@ -253,8 +253,7 @@ test("resizing pinned chat follows the shell across both breakpoints", async ({
       width + "px"
     );
     await expect(orb(page, "home")).toHaveCSS("width", home + "px");
-    await expect(orb(page, "home").locator(".eclipse-still")).toBeVisible();
-    await expect(orb(page, "home").locator("canvas")).toHaveCount(0);
+    await expect(orb(page, "home").locator("canvas[data-live]")).toHaveAttribute("width", String(home * 2));
     const header = page.getByRole("banner");
     if (visible) await expect(header.getByRole("navigation")).toBeVisible();
     else await expect(header.getByRole("button", { name: "Open menu" })).toBeVisible();

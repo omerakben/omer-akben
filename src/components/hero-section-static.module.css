@@ -1,0 +1,20 @@
+.productPreview {
+  --preview-shadow: 0 12px 28px rgb(0 0 0 / 22%), 0 0 0 1px
+    color-mix(in srgb, var(--brand-primary) 18%, transparent);
+}
+
+.productPreview:focus-within {
+  box-shadow: var(--preview-shadow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .productPreview:has(img:hover) {
+    box-shadow: var(--preview-shadow);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .productPreview {
+    transition: box-shadow 160ms ease-out;
+  }
+}

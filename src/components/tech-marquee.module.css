@@ -1,0 +1,46 @@
+.rail {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  animation: scroll-logos 54s linear infinite;
+}
+
+.track[data-tech-track="right"] {
+  animation-direction: reverse;
+  animation-duration: 60s;
+}
+
+.logos {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1.5rem;
+  padding-inline-end: 1.5rem;
+}
+
+.logos li {
+  display: grid;
+  width: 5rem;
+  min-height: 3rem;
+  place-items: center;
+}
+
+.section:has(input:checked) .track {
+  animation-play-state: paused;
+}
+
+@keyframes scroll-logos {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail { mask-image: none; }
+  .track { width: auto; animation: none; }
+  .logos { flex: 1; flex-wrap: wrap; gap: .75rem; padding: 0; }
+  .logos li { width: 2.75rem; }
+  .copy, .pause { display: none; }
+}

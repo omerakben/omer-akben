@@ -1,6 +1,7 @@
 import { ExpandableQuote } from "@/components/expandable-quote";
 import { HeroSectionStatic } from "@/components/hero-section-static";
 import { ProjectCard } from "@/components/project-card";
+import { TechMarqueeSection } from "@/components/tech-marquee";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -74,17 +75,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="portfolio-stack" className="border-t border-border-line bg-surf-0 px-4 py-8 @min-[40rem]/shell:px-6 @5xl/shell:px-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <div>
-            <h2 id="portfolio-stack" className="text-xl font-bold text-text-1">Technologies I work with</h2>
-            <p className="mt-1 text-sm text-text-2">TypeScript, Python, React, and AI evaluation.</p>
-          </div>
-          <Link href="/skills" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-text-1 underline underline-offset-4">
-            Explore my skills <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
-        </div>
-      </section>
+      <TechMarqueeSection />
 
       {/* Testimonials Section */}
       <section className="border-y-2 border-border-line bg-surf-1 px-4 py-16 @min-[40rem]/shell:px-6 @5xl/shell:px-8 @5xl/shell:py-20">
