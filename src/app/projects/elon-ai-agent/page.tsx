@@ -1,3 +1,4 @@
+import { ArchitectureDiagram } from "@/app/projects/_components/architecture-diagram";
 import { Button } from "@/components/ui/button";
 import { getProjectBySlug } from "@/data/projects";
 import { createMetadata } from "@/lib/metadata";
@@ -276,10 +277,9 @@ export default function ElonAIAgentPage() {
                 Parallel Agent Architecture
               </h3>
             </div>
-            <div className="p-8">
-              <div className="bg-surf-0 border border-border-line rounded-lg p-6 overflow-x-auto">
-                <pre className="text-sm text-text-2 font-mono whitespace-pre">
-                  {`
+            <div className="p-4 sm:p-8">
+              <ArchitectureDiagram id="elon-ai-agent-architecture" title="Parallel Agent Architecture">
+                {`
 ┌─────────────────────────────────────────────────────────────────┐
 │                     USER INPUT (via Next.js 15)                 │
 │  Company name, industry, target market, funding needs, vision   │
@@ -345,8 +345,7 @@ export default function ElonAIAgentPage() {
 │  • Appendix with Citations                                      │
 │  Generated in < 60 seconds with citation-rich content           │
 └─────────────────────────────────────────────────────────────────┘`}
-                </pre>
-              </div>
+              </ArchitectureDiagram>
               <div className="mt-4 text-sm text-text-3 space-y-2">
                 <p>
                   <strong className="text-text-2">Performance:</strong> Parallel
