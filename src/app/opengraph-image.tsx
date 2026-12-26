@@ -1,7 +1,3 @@
-import {
-  elonAcademicProof,
-  elonOperationalProof,
-} from "@/lib/proof";
 import { OG_COLORS } from "@/lib/og-colors";
 import { ImageResponse } from "next/og";
 
@@ -10,12 +6,6 @@ export const contentType = "image/png";
 export const alt = "Omer Akben, AI Full-Stack Engineer and founder of TUEL AI";
 
 export default async function OG() {
-  const proof = [
-    `${elonAcademicProof.activeUsers} USERS`,
-    `${elonAcademicProof.voluntaryAdoption} VOLUNTARY ADOPTION`,
-    `${elonOperationalProof.totalTokens} TOKENS`,
-  ];
-
   return new ImageResponse(
     (
       <div
@@ -58,24 +48,10 @@ export default async function OG() {
             letterSpacing: "-0.02em",
           }}
         >
-          I BUILT TUEL SO A UNIVERSITY CAN VERIFY EVERY ANSWER.
+          I build AI systems that show their sources.
         </div>
-        <div style={{ display: "flex", gap: 16 }}>
-          {proof.map((item) => (
-            <div
-              key={item}
-              style={{
-                display: "flex",
-                border: `3px solid ${OG_COLORS.border}`,
-                background: OG_COLORS.panel,
-                fontSize: 24,
-                fontWeight: 700,
-                padding: "10px 18px",
-              }}
-            >
-              {item}
-            </div>
-          ))}
+        <div style={{ display: "flex", fontSize: 30, color: OG_COLORS.muted }}>
+          Featured: Elon AI · Hybrid search · Rerunnable synthetic citation check
         </div>
       </div>
     ),

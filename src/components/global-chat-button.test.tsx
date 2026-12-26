@@ -1,8 +1,11 @@
+import { usePathname } from "next/navigation";
 import * as ChatSidebarContext from "@/lib/chat-sidebar-context";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GlobalChatButton } from "./global-chat-button";
 import { renderToString } from "react-dom/server";
+
+vi.mock("next/navigation", () => ({ usePathname: vi.fn() }));
 
 // Mock the chat sidebar context
 const mockOpenSidebar = vi.fn();
@@ -28,6 +31,7 @@ describe("GlobalChatButton", () => {
 
   beforeEach(() => {
     mockOpenSidebar.mockClear();
+    vi.mocked(usePathname).mockReturnValue("/skills");
   });
 
   afterEach(() => {
@@ -35,6 +39,15 @@ describe("GlobalChatButton", () => {
   });
 
   describe("Rendering", () => {
+    it("does not render a duplicate launcher at home but keeps the shortcut", () => {
+      vi.mocked(usePathname).mockReturnValue("/");
+      renderWithContext();
+
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+      expect(mockOpenSidebar).toHaveBeenCalledTimes(1);
+    });
+
     it("keeps the server-rendered control disabled until client shortcuts are ready", () => {
       renderWithContext();
       const markup = document.createElement("div");

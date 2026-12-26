@@ -26,7 +26,10 @@ export function ozzyDialog(page: Page) {
 }
 
 export async function openOzzy(page: Page) {
-  await page.getByRole("button", { name: "Open AI Ozzy chat (cmd/ctrl+K)" }).click();
+  const target = new URL(page.url()).pathname === "/"
+    ? "Ask AI Ozzy"
+    : /^open chat$/i;
+  await page.getByRole("banner").getByRole("button", { name: target, exact: true }).click();
   const dialog = ozzyDialog(page);
   await expect(dialog.getByRole("textbox")).toBeEnabled();
   return dialog;

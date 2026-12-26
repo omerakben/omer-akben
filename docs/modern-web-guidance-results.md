@@ -370,3 +370,84 @@ QA experience and made malformed JSON return 400. Local tests exercise the
 SDK with simulated primary failure and missing credentials. The live sample
 belongs to `6c3799b`. See `work/monday/retest-ai.md` for the transcript and
 `work/monday/AI-review.md` for the review.
+
+## 2026-12-24: Work-first homepage and Projects
+
+The previous homepage gave the eight-stop brightness controls and telemetry
+a full hero column and placed the wave and technology marquee before the
+work grid. Project previews were requested on hover or focus. The review
+candidate gives that hero space to the existing Elon AI product screenshot,
+puts three other projects before the wave, and displays available project
+images without hover. The gallery retains role and technology filtering,
+with the long technology list collapsed by default.
+
+Verified visually at 1440 px and 390 px using a local production-mode
+Chromium build. The mobile introduction showed the projects and résumé
+actions before the screenshot; the Projects filters and gallery fit without
+horizontal scrolling. These checks do not substitute for testing with
+assistive technology or on every browser. The first two added browser tests
+failed on the original views for the expected reasons. Bundle-size checks
+on the standard production build measured 24.86 kB for Home (40 kB limit)
+and 11.6 kB for Projects (15 kB limit), Brotli compressed. The test
+environment reused existing dependencies and placeholder service
+credentials; hosted CI will verify a clean lockfile install.
+
+## Elon AI case study · local review · 2026-12-24
+
+Baseline `9bb34e6`, Node 26.15.1, React 19.3.1, Next 16.5.0. Local
+Modern Web Guidance 2026_11_09-5bcc021b (4dd9683), offline guides
+`responsive-design`, `html` and `accessibility`. Check the homepage link,
+first-screen product evidence, IP notice, tradeoff and a standalone eval.
+Target viewports 320×720, 390×844 and 1280×720, no throttling. Chromium
+startup was blocked in the sandbox and escalation failed.
+
+Before editing, React server rendering and jsdom resolved the homepage
+hero link to `/projects/elon-ai`. The article placed 433 text characters,
+three badges, two actions and the notice before the image. It specified
+1200×675 for a 1968×1081 PNG. No downloadable citation check.
+
+### Candidate checks
+
+- The same render now has 300 text characters before the preview. The image
+  uses its intrinsic dimensions and sits beside the title and IP notice at
+  shell widths of 52rem or more. Tailwind compiled the layout rules. No new
+  dependencies or client components.
+- The TUEL AI implementation statement comes from `src/data/facts.ts:243`,
+  the public Journey entry in `src/data/journey.ts:39` and the TUEL AI
+  experience entry in `public/assets/Omer_Akben_Resume.md:33`. These support
+  implementation. They do not establish who selected the architecture or
+  whether production uses the synthetic citation rules.
+- `node --test public/elon-citations.mjs` passed 14 controls, including three
+  supported combinations. A local React render followed the homepage hero
+  href, resolved the download from the public directory, copied that file
+  alone to an empty folder and ran the displayed command. Same 14 passes.
+  Removing the section check, changing a calendar time and changing the
+  answer day in separate scratch copies each produced a nonzero exit.
+- TypeScript with incremental writes off and ESLint on both changed code
+  files passed. In jsdom the brightness provider applied seven fixed modes
+  and auto with a simulated dark preference. Minimum calculated contrast
+  across the five tested foreground/background token pairs was 8.96 to 1.
+  Axe reported no violations in the isolated DOM. Its color contrast rule
+  was disabled for jsdom. Its main and H1 checks were incomplete, so direct
+  assertions checked one of each in the harness.
+- Browser layout, keyboard focus, image optimization, HTTP download,
+  hydration and visual contrast remain unverified. No browser timings,
+  byte comparison or active time measurement. No Next build or full test
+  suite given the external font and shared dependency cache constraints.
+  Next check the target viewports and download through a running local app.
+
+### Independent review and browser follow-up
+
+Claude Opus reviewed the exact draft and reran all 14 controls. The
+original IP sentence was restored and the product moved above it on
+phones. The opening omits the deployment metrics rather than implying
+this fixture validates them. The first-person statement describes only
+implementation; confirmation of who chose the architecture remains open.
+
+In the local Chromium preview, the product and IP heading were in
+view at 320×720, 390×844 and 1280×720 with no horizontal overflow.
+The citation check was last. The file fetched from its local HTTP
+download URL matched the tracked file byte for byte and all 14 tests
+passed when run from that copy. Full keyboard and hosted CI testing
+remain pending; the existing Next.js 16.5.0 install does not match the
+16.5.2 package pin. No install or release.

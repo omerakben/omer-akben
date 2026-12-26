@@ -1,0 +1,49 @@
+.rail {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+}
+
+.track {
+  display: flex;
+  width: max-content;
+}
+
+.logos {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1.5rem;
+  padding-inline-end: 1.5rem;
+}
+
+.logos li {
+  /* Contain visually hidden labels even before the rail starts moving. */
+  position: relative;
+  display: grid;
+  width: 5rem;
+  min-height: 3rem;
+  place-items: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-logo-glide="true"] .track {
+    animation: scroll-logos 4.3s ease-out both;
+  }
+
+  [data-logo-glide="true"] .track[data-tech-track="right"] {
+    animation-direction: reverse;
+    animation-timing-function: ease-in;
+  }
+}
+
+@keyframes scroll-logos {
+  to { transform: translateX(-6rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail { mask-image: none; }
+  .track { width: auto; }
+  .logos { flex: 1; flex-wrap: wrap; gap: .75rem; padding: 0; }
+  .logos li { width: 2.75rem; }
+  .copy { display: none; }
+}

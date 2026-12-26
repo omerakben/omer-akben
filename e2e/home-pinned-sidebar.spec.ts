@@ -67,42 +67,22 @@ for (const { width, pinned, compact } of [
     const projects = page.getByRole("link", {
       name: "View projects by Omer Akben",
     });
-    const group = page.getByRole("group", {
-      name: "8-stop luminosity presets",
-    });
     const heading = page.getByRole("main").getByRole("heading", { level: 1 });
-    const [title, cta, presets, range, nav] = await Promise.all(
-      [heading, projects, group, slider, navigation].map((element) =>
+    const [title, cta, range, nav] = await Promise.all(
+      [heading, projects, slider, navigation].map((element) =>
         withinPage(element, available)
       )
     );
     expect(title.bottom).toBeLessThanOrEqual(cta.top);
-    const buttons = group.getByRole("button");
-    await expect(buttons).toHaveCount(8);
-    expect(
-      await buttons.evaluateAll((nodes) =>
-        nodes.every((button) => {
-          const box = button.getBoundingClientRect();
-          return (
-            box.width >= 44 &&
-            box.height >= 44 &&
-            button.scrollWidth <= button.clientWidth
-          );
-        })
-      )
-    ).toBe(true);
     if (compact) {
-      expect(cta.bottom).toBeLessThanOrEqual(presets.top);
       expect(range.right).toBeLessThanOrEqual(nav.left);
     } else {
-      expect(title.right).toBeLessThanOrEqual(presets.left);
-      expect(presets.top).toBeLessThan(cta.top);
       expect(nav.right).toBeLessThanOrEqual(range.left);
     }
 
     await slider.click({ trial: true });
     await projects.click({ trial: true });
-    await group.getByRole("button", { name: "+3", exact: true }).click();
+    await slider.press("End");
     await expect(slider).toHaveValue("3");
     if (compact) {
       await menu.click();
@@ -146,7 +126,7 @@ test("keyboard resizing respects limits and preserves focus on close", async ({
   await page.goto("/", { waitUntil: "networkidle" });
   await page.waitForSelector(".animate-spin", { state: "detached" });
   await page.waitForTimeout(500);
-  const opener = page.getByRole("button", { name: "Open Chat", exact: true });
+  const opener = page.getByRole("button", { name: "Ask AI Ozzy", exact: true });
   await opener.focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Chat with AI Ozzy" });

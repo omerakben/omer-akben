@@ -494,11 +494,10 @@ export function CyberWaveDeck() {
 
       {/* 4 Architecture & Proof Channels */}
       <div className="space-y-5 border-t-2 border-border-line p-5 @min-[40rem]/shell:p-6">
-        {/* Single scrolling row; padding keeps focus rings from being clipped.
-            The cut-off tab is the scroll cue, so the scrollbar is hidden. */}
-        <div className="-mx-1.5 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* On wider containers, padding keeps focus rings inside the scrolling row. */}
+        <div className="-mx-1.5 p-1.5 @6xl/shell:overflow-x-auto @6xl/shell:[scrollbar-width:none] @6xl/shell:[&::-webkit-scrollbar]:hidden">
           <div
-            className="flex gap-2 font-mono text-xs font-bold"
+            className="grid grid-cols-2 gap-2 font-mono text-xs font-bold @6xl/shell:flex"
             role="tablist"
             aria-label="Architecture and Proof Channels"
           >
@@ -519,8 +518,8 @@ export function CyberWaveDeck() {
                   onKeyDown={handleTabKeyDown}
                   className={
                     isSelected
-                      ? "relative shrink-0 cursor-pointer border-2 border-border-line bg-synth-volt px-3.5 py-2 text-synth-volt-fg transition-colors after:absolute after:inset-x-0 after:bottom-0 after:border-b-[3px] after:border-synth-volt-fg"
-                      : "relative shrink-0 cursor-pointer border-2 border-border-line bg-surf-0 px-3.5 py-2 text-text-1 transition-colors hover:border-brand-primary"
+                      ? "relative min-h-11 min-w-0 cursor-pointer border-2 border-border-line bg-synth-volt px-1.5 @6xl/shell:min-h-0 @6xl/shell:shrink-0 @6xl/shell:px-3.5 py-2 text-synth-volt-fg transition-colors after:absolute after:inset-x-0 after:bottom-0 after:border-b-[3px] after:border-synth-volt-fg"
+                      : "relative min-h-11 min-w-0 cursor-pointer border-2 border-border-line bg-surf-0 px-1.5 @6xl/shell:min-h-0 @6xl/shell:shrink-0 @6xl/shell:px-3.5 py-2 text-text-1 transition-colors hover:border-brand-primary"
                   }
                 >
                   [{channel.id}: {channel.label}]
