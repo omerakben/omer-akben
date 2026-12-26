@@ -97,6 +97,9 @@ export default function ElonAiProjectPage() {
               TUEL AI demo <ExternalLink aria-hidden="true" className="size-4" />
             </a>
           </Button>
+          <Button asChild variant="ghost" className="min-h-11 underline">
+            <a href="#synthetic-citation-check">Try the synthetic citation check</a>
+          </Button>
         </div>
       </div>
 
@@ -149,7 +152,11 @@ export default function ElonAiProjectPage() {
 
         <Card>
           <CardContent className="space-y-4 p-4 text-text-2 @min-[40rem]/shell:p-6">
-            <h2 className="text-2xl font-bold tracking-tight text-text-1">
+            <h2
+              id="synthetic-citation-check"
+              tabIndex={-1}
+              className="scroll-mt-28 text-2xl font-bold tracking-tight text-text-1"
+            >
               Run the synthetic citation check
             </h2>
             <p>
