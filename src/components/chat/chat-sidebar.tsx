@@ -24,7 +24,6 @@ import { cn } from "@/lib/utils";
 import { FocusScope } from "@radix-ui/react-focus-scope";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   GripVertical,
@@ -52,7 +51,7 @@ import { ChatSidebarWelcome } from "@/components/chat/chat-sidebar-welcome";
 
 const suggestedQuestions = [
   "Tell me about yourself.",
-  "Are you primarily a Software Engineer or an SDET?",
+  "How does Elon AI work?",
 ];
 
 const PIN_HINT_STORAGE_KEY = "sidebar_pin_hint_seen_v1";
@@ -655,16 +654,12 @@ export function ChatSidebar() {
   );
 
   return (
-    <AnimatePresence>
+    <>
       {isOpen && (
         <>
           {/* Backdrop - only show when unpinned */}
           {!isPinned && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+            <div
               className="fixed inset-0 bg-surf-0/60 backdrop-blur-sm z-50"
               onClick={closeSidebar}
             />
@@ -693,12 +688,8 @@ export function ChatSidebar() {
               });
             }}
           >
-            <motion.div
+            <div
               ref={sidebarRef}
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
               style={{ "--chat-width": `${width}px` } as CSSProperties}
               className={cn(
                 "fixed top-0 right-0 h-full w-(--chat-width) bg-surf-0 shadow-2xl z-50 flex flex-col",
@@ -755,7 +746,7 @@ export function ChatSidebar() {
               {/* Same 72px bar + 2px rule as AppHeader so the two lines meet. */}
               <div className="flex h-[calc(4.5rem+2px)] items-center justify-between px-4 border-b-2 border-border-line bg-surf-0">
                 <div className="flex items-center gap-2">
-                  <AnimatedBlobContainer placement="title" />
+                  <AnimatedBlobContainer placement="title" still />
                   <span className="font-semibold text-text-1">AI Ozzy</span>
                 </div>
                 <div className="flex items-center gap-1">
@@ -968,15 +959,14 @@ export function ChatSidebar() {
                     <ChatSidebarQuickActions />
 
                     {/* Suggested Questions */}
-                    <div className="px-4 py-3 space-y-3">
-                      <p className="text-sm text-text-2">Or ask me:</p>
-                      <div className="space-y-2">
+                    <div className="px-4 py-3">
+                      <div className="flex flex-wrap gap-2" role="group" aria-label="Suggested questions">
                         {suggestedQuestions.map((question, index) => (
                           <button
                             key={index}
                             type="button"
                             onClick={() => handleSuggestedQuestion(question)}
-                            className="w-full text-left px-3 py-1.5 rounded-none bg-surf-1 border border-border-line text-sm text-text-2 hover:border-brand-primary/50 hover:text-text-1 transition-all"
+                            className="min-h-11 px-3 text-left border border-border-line bg-surf-1 text-sm text-text-1 hover:bg-surf-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                             disabled={isHydratingThread}
                           >
                             {question}
@@ -1022,7 +1012,7 @@ export function ChatSidebar() {
                       placeholder={
                         isHydratingThread
                           ? "Loading previous messages..."
-                          : "Ask anything about me..."
+                          : "Ask a question…"
                       }
                       className="flex-1 px-3 py-2 rounded-lg bg-surf-1 border border-border-line text-text-1 placeholder:text-text-3 focus:outline-none focus:ring-2 focus:ring-brand-primary text-sm resize-none overflow-y-auto min-h-9 max-h-[200px] scrollbar-vertical-gradient"
                       disabled={isLoading || isHydratingThread}
@@ -1057,15 +1047,14 @@ export function ChatSidebar() {
                 {/* AI Disclaimer */}
                 <div className="pt-3 px-2 text-center">
                   <p className="text-xs text-text-3">
-                    Ozzy is an AI assistant and can make mistakes. Please verify
-                    important information.
+                    AI can make mistakes. Verify important details.
                   </p>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </FocusScope>
         </>
       )}
-    </AnimatePresence>
+    </>
   );
 }

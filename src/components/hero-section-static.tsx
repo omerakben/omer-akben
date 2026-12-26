@@ -1,3 +1,4 @@
+import styles from "@/components/hero-section-static.module.css";
 import { Button } from "@/components/ui/button";
 import { facts } from "@/data/facts";
 import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
@@ -34,7 +35,7 @@ export function HeroSectionStatic() {
             For recruiters <ArrowUpRight aria-hidden="true" className="size-4" />
           </Link>
         </div>
-        <figure className="min-w-0 overflow-hidden rounded-xl border border-border-line bg-surf-1">
+        <figure className={`${styles.productPreview} min-w-0 overflow-hidden rounded-xl border border-border-line bg-surf-1`}>
           <Image
             src="/elon_ai_img/elon_ai_img.png"
             alt="Elon AI product preview"

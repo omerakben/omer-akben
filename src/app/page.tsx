@@ -1,8 +1,6 @@
-import { CyberWaveDeck } from "@/components/cyber-wave-deck";
 import { ExpandableQuote } from "@/components/expandable-quote";
 import { HeroSectionStatic } from "@/components/hero-section-static";
 import { ProjectCard } from "@/components/project-card";
-import { StudioControls } from "@/components/studio-controls";
 import { TechMarqueeSection } from "@/components/tech-marquee";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -76,13 +74,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-
-      <div className="cybersynth-grid px-4 py-8 @min-[40rem]/shell:px-6 @5xl/shell:px-8">
-        <div className="mx-auto max-w-7xl">
-          <CyberWaveDeck />
-          <div className="mt-6"><StudioControls /></div>
-        </div>
-      </div>
 
       <TechMarqueeSection />
 

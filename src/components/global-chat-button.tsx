@@ -36,8 +36,8 @@ export function GlobalChatButton() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, openSidebar, newChat]);
 
-  // Hide button when sidebar is already open
-  if (isOpen) return null;
+  // Home has one persistent entry in the header. Keep shortcuts registered.
+  if (isOpen || pathname === "/") return null;
 
   return (
     <Button

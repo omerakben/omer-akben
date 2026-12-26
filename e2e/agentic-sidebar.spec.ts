@@ -15,12 +15,14 @@ test.describe("Agentic Sidebar - Core Functionality", () => {
     await visitHydrated(page);
   });
 
-  test("renders a fixed launcher in the bottom right", async ({ page }) => {
-    const launcher = page.getByRole("button", { name: /Open AI Ozzy chat/ });
+  test("keeps one chat action in the sticky home header", async ({ page }) => {
+    const launcher = page.getByRole("banner").getByRole("button", {
+      name: "Ask AI Ozzy",
+      exact: true,
+    });
     await expect(launcher).toBeVisible();
-    await expect(launcher).toHaveCSS("position", "fixed");
-    await expect(launcher).toHaveCSS("bottom", "24px");
-    await expect(launcher).toHaveCSS("right", "24px");
+    await expect(page.getByRole("banner")).toHaveCSS("position", "sticky");
+    await expect(page.locator("[data-chat-launcher]")).toHaveCount(0);
   });
 
   test("opens the sidebar at its default desktop width", async ({ page }) => {
@@ -55,7 +57,7 @@ test.describe("Ozzy saved pin across viewport changes", () => {
 
   test.beforeEach(async ({ page }) => {
     await openHomeWithSavedPin(page, savedWidth);
-    await expect(page.getByRole("button", { name: /Open AI Ozzy chat/ })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Ask AI Ozzy", exact: true })).toBeEnabled();
   });
 
   async function expectPreference(page: Page) {
@@ -104,7 +106,7 @@ test.describe("Ozzy saved pin across viewport changes", () => {
     test(`widening after ${action} leaves no empty sidebar space`, async ({ page }) => {
       const dialog = page.getByRole("dialog", { name: "Chat with AI Ozzy" });
       if (openFirst) {
-        await page.getByRole("button", { name: /Open AI Ozzy chat/ }).click();
+        await page.getByRole("button", { name: "Ask AI Ozzy", exact: true }).click();
         await expectPageScroll(page, true);
         await dialog.getByRole("button", { name: "Close sidebar" }).click();
       }
@@ -115,7 +117,7 @@ test.describe("Ozzy saved pin across viewport changes", () => {
       await expectReservedWidth(page, 0);
       await expectPreference(page);
 
-      await page.getByRole("button", { name: /Open AI Ozzy chat/ }).click();
+      await page.getByRole("button", { name: "Ask AI Ozzy", exact: true }).click();
       await expect(dialog).toHaveAttribute("aria-modal", "false");
       await expect(dialog).toHaveCSS("width", `${savedWidth}px`);
       await expectReservedWidth(page, savedWidth);
@@ -125,7 +127,7 @@ test.describe("Ozzy saved pin across viewport changes", () => {
 
   test("an open sidebar restores its pin and scroll behavior at 1024px", async ({ page }) => {
     const dialog = page.getByRole("dialog", { name: "Chat with AI Ozzy" });
-    await page.getByRole("button", { name: /Open AI Ozzy chat/ }).click();
+    await page.getByRole("button", { name: "Ask AI Ozzy", exact: true }).click();
     for (const width of [390, 1024, 1023, 1024]) {
       await page.setViewportSize({ width, height: 844 });
       const overlay = width < 1024;
@@ -146,7 +148,7 @@ test.describe("Ozzy saved pin across viewport changes", () => {
 test.describe("Agentic Sidebar - Keyboard Shortcuts", () => {
   test.beforeEach(async ({ page }) => {
     await visitHydrated(page);
-    await expect(page.getByRole("button", { name: "Open AI Ozzy chat (cmd/ctrl+K)" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Ask AI Ozzy", exact: true })).toBeEnabled();
   });
 
   test("should open sidebar with cmd+K on macOS", async ({ page }) => {
@@ -199,7 +201,7 @@ test.describe("Agentic Sidebar - Quick Actions", () => {
   });
 
   test("displays all quick actions", async ({ page }) => {
-    for (const name of ["View Projects", "See Skills", "Get Resume"]) {
+    for (const name of ["View Projects", "See Skills", "Recruiter brief"]) {
       await expect(ozzyDialog(page).getByRole("button", { name, exact: true })).toBeVisible();
     }
   });
@@ -207,7 +209,7 @@ test.describe("Agentic Sidebar - Quick Actions", () => {
   test("offers suggested questions before the first turn", async ({ page }) => {
     const dialog = ozzyDialog(page);
     await expect(dialog.getByRole("button", { name: "Tell me about yourself." })).toBeEnabled();
-    await expect(dialog.getByRole("button", { name: /Software Engineer or an SDET/ })).toBeEnabled();
+    await expect(dialog.getByRole("button", { name: "How does Elon AI work?" })).toBeEnabled();
   });
 
   test("sends the selected question and renders the answer", async ({ page }) => {
