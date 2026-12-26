@@ -60,35 +60,10 @@ test.describe('Navbar Shader Blob', () => {
     expect(page.url()).toMatch(/\/$/);
   });
 
-  test('navbar blob renders alongside hero blob', async ({ page }) => {
-    await page.setViewportSize({ width: 1920, height: 1080 });
-
-    // Find both shader blobs
-    const navbarBlob = navbarBlobLocator(page);
-    const heroBlob = page.getByRole('button', {
-      name: 'Open Ozzy AI Assistant',
-      exact: true,
-    });
-
-    // Both should be visible concurrently
-    await expect(navbarBlob).toBeVisible();
-    await expect(heroBlob).toBeVisible();
-
-    // Verify no WebGL errors in console
-    const consoleErrors: string[] = [];
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') {
-        consoleErrors.push(msg.text());
-      }
-    });
-
-    await page.waitForTimeout(2000);
-
-    const webglErrors = consoleErrors.filter(
-      (err) => err.includes('WebGL') || err.includes('gl') || err.includes('context')
-    );
-
-    expect(webglErrors).toHaveLength(0);
+  test('home shows the still brand mark next to a separate chat action', async ({ page }) => {
+    await expect(navbarBlobLocator(page).locator(".eclipse-still")).toBeVisible();
+    await expect(navbarBlobLocator(page).locator("canvas")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Ask AI Ozzy", exact: true })).toBeVisible();
   });
 
   test('navbar blob has correct accessibility attributes', async ({ page }) => {
@@ -192,7 +167,7 @@ test.describe('Navbar Shader Blob - Performance', () => {
     await expect(navbarBlob).toBeVisible();
   });
 
-  test('maintains performance with 2 shader instances (no console errors)', async ({ page }) => {
+  test('retains animated marks off the homepage without WebGL errors', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.setViewportSize({ width: 1920, height: 1080 });
 
@@ -204,8 +179,9 @@ test.describe('Navbar Shader Blob - Performance', () => {
       }
     });
 
-    // Wait for both shaders to render
-    await page.waitForTimeout(3000);
+    await page.goto('/skills', { waitUntil: 'networkidle' });
+    await expect(navbarBlobLocator(page).locator('canvas[data-live]')).toBeVisible();
+    await expect(page.locator('[data-eclipse="launcher"] canvas[data-live]')).toBeVisible();
 
     // No WebGL or performance errors
     const performanceErrors = consoleErrors.filter(

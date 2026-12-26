@@ -15,7 +15,8 @@ const sizes = {
 
 type OrbProps =
   | { placement: "core"; onClick: () => void }
-  | { placement: Exclude<keyof typeof sizes, "core"> };
+  | { placement: "home" | "title"; still?: boolean }
+  | { placement: Exclude<keyof typeof sizes, "core" | "home" | "title"> };
 
 export function AnimatedBlobContainer(props: OrbProps) {
   const { placement } = props;
@@ -25,7 +26,9 @@ export function AnimatedBlobContainer(props: OrbProps) {
       data-eclipse={placement}
       className={cn("relative block shrink-0 rounded-full", sizes[placement])}
     >
-      <ShaderBlob interactive={placement === "core"} />
+      {!("still" in props && props.still) && (
+        <ShaderBlob interactive={placement === "core"} />
+      )}
       <ShaderBlobFallback />
     </span>
   );

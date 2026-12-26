@@ -39,6 +39,7 @@ const routes = [
 
 export function AppHeader() {
   const pathname = usePathname();
+  const isHome = pathname === "/";
   const [open, setOpen] = useState(false);
   const { isOpen, isPinned, openSidebar } = useChatSidebar();
   const chatOverlay = isOpen && !isPinned;
@@ -79,7 +80,7 @@ export function AppHeader() {
             )}
             aria-label="Home"
           >
-            <AnimatedBlobContainer placement="home" />
+            <AnimatedBlobContainer placement="home" still={isHome} />
           </Link>
 
           <span className="hidden @7xl/shell:inline-block bg-synth-volt px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-synth-volt-fg">
@@ -131,7 +132,7 @@ export function AppHeader() {
                   className="hidden items-center gap-2 rounded-none border-2 border-border-line bg-synth-volt font-mono text-xs font-bold uppercase text-synth-volt-fg hover:opacity-90 @5xl/shell:flex"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  Open Chat
+                  {isHome ? "Ask AI Ozzy" : "Open Chat"}
                 </Button>
               )}
             </div>
@@ -143,7 +144,7 @@ export function AppHeader() {
               <Button
                 variant="ghost"
                 size="sm"
-                aria-label="Open chat"
+                aria-label={isHome ? "Ask AI Ozzy" : "Open chat"}
                 data-compact-chat-launcher
                 onClick={openSidebar}
                 className="h-11 w-11 p-0"

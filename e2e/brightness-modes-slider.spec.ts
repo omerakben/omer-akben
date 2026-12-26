@@ -279,7 +279,7 @@ test.describe("Desktop brightness slider", () => {
       await expectMode(page, mode);
     }
     await expect(
-      page.getByRole("banner").getByRole("button", { name: "Open Chat" })
+      page.getByRole("banner").getByRole("button", { name: "Ask AI Ozzy" })
     ).toBeInViewport({ ratio: 1 });
   });
 
@@ -322,7 +322,7 @@ test.describe("Mobile brightness slider", () => {
     await page.goto("/");
     const banner = page.getByRole("banner");
     const track = slider(page);
-    const chat = banner.getByRole("button", { name: /open chat/i });
+    const chat = banner.getByRole("button", { name: "Ask AI Ozzy", exact: true });
 
     for (const width of [1024, 1023, 768, 390, 320]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
