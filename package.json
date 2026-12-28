@@ -42,7 +42,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@upstash/ratelimit": "^2.2.3",
+    "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "@upstash/vector": "^1.2.6",
     "@vercel/analytics": "^2.0.1",
