@@ -20,6 +20,7 @@
  * ```
  */
 
+import { StatusDate } from "@/components/status/StatusDate";
 import type { Milestone } from "@/data/status";
 
 /**
@@ -29,26 +30,6 @@ interface MilestonesProps {
   /** Array of milestone objects to display */
   items: Milestone[];
 }
-
-/**
- * Formats ISO date string to localized format
- *
- * @param value - ISO date string (YYYY-MM-DD)
- * @returns Formatted date (e.g., "Nov 10, 2025")
- *
- * @example
- * ```ts
- * formatDate("2025-11-10") // "Nov 10, 2025"
- * ```
- */
-const formatDate = (value: string) => {
-  const date = new Date(`${value}T00:00:00Z`);
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-};
 
 /**
  * Chronologically sorted milestone list
@@ -69,9 +50,7 @@ export function Milestones({ items }: MilestonesProps) {
           key={`${milestone.date}-${milestone.title}`}
           className="rounded-2xl border border-border-line bg-surf-1 p-4 shadow-sm"
         >
-          <div className="text-sm font-medium text-brand-primary">
-            {formatDate(milestone.date)}
-          </div>
+          <StatusDate date={milestone.date} />
           <h3 className="mt-2 text-lg font-semibold text-text-1">
             {milestone.title}
           </h3>
