@@ -451,3 +451,22 @@ download URL matched the tracked file byte for byte and all 14 tests
 passed when run from that copy. Full keyboard and hosted CI testing
 remain pending; the existing Next.js 16.5.0 install does not match the
 16.5.2 package pin. No install or release.
+
+## Status page dates · 2026-12-30
+
+The same milestone on production commit `319dc8a` displayed Dec 13, 2026 in
+UTC and Dec 12 in New York. Switching to the Engineers tab confirmed the
+page was interactive. The New York browser also reported React error 418.
+Both time-zone regression cases failed on the local build before the fix.
+
+Milestones and lessons now share a `<time>` element with the original ISO
+date and an explicit UTC formatter. This preserves the calendar day during
+server rendering and hydration using the existing browser support range.
+The five component tests passed under `TZ=America/New_York`, including the
+new checks for October 1 and November 1 at month boundaries.
+
+On the updated production build served locally, the UTC and New York browser
+tests both passed after switching tabs. A separate keyboard check covered
+all 11 visible dates in each of the eight brightness modes. Each label
+matched its machine-readable date. Axe reported no WCAG 2.0 or 2.1 A or AA
+violations in the milestones and lessons sections in those checks.
