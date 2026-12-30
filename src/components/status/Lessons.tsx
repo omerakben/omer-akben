@@ -19,6 +19,7 @@
  * ```
  */
 
+import { StatusDate } from "@/components/status/StatusDate";
 import type { Lesson } from "@/data/status";
 
 /**
@@ -28,26 +29,6 @@ interface LessonsProps {
   /** Array of lesson objects to display */
   items: Lesson[];
 }
-
-/**
- * Formats ISO date string to localized format
- *
- * @param value - ISO date string (YYYY-MM-DD)
- * @returns Formatted date (e.g., "Nov 9, 2025")
- *
- * @example
- * ```ts
- * formatDate("2025-11-09") // "Nov 9, 2025"
- * ```
- */
-const formatDate = (value: string) => {
-  const date = new Date(`${value}T00:00:00Z`);
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-};
 
 /**
  * Chronologically sorted lessons list
@@ -68,9 +49,7 @@ export function Lessons({ items }: LessonsProps) {
           key={`${lesson.date}-${lesson.note}`}
           className="rounded-2xl border border-border-line bg-surf-1 p-4 shadow-sm"
         >
-          <div className="text-sm font-medium text-brand-primary">
-            {formatDate(lesson.date)}
-          </div>
+          <StatusDate date={lesson.date} />
           <p className="mt-1 text-base text-text-1">{lesson.note}</p>
         </li>
       ))}

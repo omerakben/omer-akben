@@ -9,6 +9,12 @@ const items = [
 ];
 
 describe("Lessons", () => {
+  it("preserves the calendar date at a month boundary", () => {
+    render(<Lessons items={items} />);
+
+    expect(screen.getByText("Oct 1, 2025")).toHaveAttribute("datetime", "2025-10-01");
+  });
+
   it("renders lessons sorted by date", () => {
     render(<Lessons items={items} />);
 

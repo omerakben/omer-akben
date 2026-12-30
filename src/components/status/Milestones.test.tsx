@@ -17,6 +17,12 @@ const items = [
 ];
 
 describe("Milestones", () => {
+  it("preserves the calendar date at a month boundary", () => {
+    render(<Milestones items={items} />);
+
+    expect(screen.getByText("Nov 1, 2025")).toHaveAttribute("datetime", "2025-11-01");
+  });
+
   it("renders milestones sorted by date", () => {
     render(<Milestones items={items} />);
 
